@@ -138,8 +138,9 @@ namespace evr::game {
 // slot" (cbde50): 32 is sent for bare hands, stored as 16.
 constexpr size_t inputBarAction=0x60,inputEquipAction=clientEquipAction,inputDigital=clientDigital;   // 1.0: 0x1c0 / 0x3a8 (0x17c / 0x318)
 // 1.0 (2026-10-16): keen::ecs::PlayerInputType gained AreaLoot 8, DropItem 12 and BuildingModeFly 39 - RangedCombatArm is 50
-// (47; 47 is CombatTargetSelect2dRight now), Block 30 (28).
-constexpr unsigned inputRangedCombatArmBit=50;constexpr uint64_t inputRangedCombatArm=1ull<<inputRangedCombatArmBit;
+// (47; 47 is CombatTargetSelect2dRight now), Block 30 (28). Patch 1.0.2.0 (build 27063612, 2026-12-02): BuildingModeFlyHorizonLock 40 -
+// RangedCombatArm is 51 (50), everything from 40 on one later.
+constexpr unsigned inputRangedCombatArmBit=51;constexpr uint64_t inputRangedCombatArm=1ull<<inputRangedCombatArmBit;
 // AreaLoot (bit 8 in 1.0): what the game sends after the interaction is held a while (headset run 20261020-100726: one long
 // hold of Y gave ContextualAction_Hold and AreaLoot) - it takes all that lies around, and a killed enemy's loot, which the
 // interaction alone does not (user, 2026-10-20: "the left trigger picks up dropped items but not the items from an enemy's

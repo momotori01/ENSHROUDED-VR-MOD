@@ -5,12 +5,14 @@
 #pragma once
 #include <cstdint>
 namespace evr::gameBuild {
-// Enshrouded, Steam build 26430625 (2026-11-05 00:19, a small update after build 26320373); SHA-256 of enshrouded.exe
-// 5d9ef2f140b8ed49e30dbee655841b89d08baec20f799a1817e171a18a850c77 (a copy in vrmod/output/exe-backups/5d9ef2f1-20261105-build26430625/;
-// the addresses carried from build 26320373 by tools/shift_rematch.py).
-constexpr uint32_t timeDateStamp=1793791052u;   // IMAGE_FILE_HEADER.TimeDateStamp
-constexpr uint32_t sizeOfImage=44298240u;       // IMAGE_OPTIONAL_HEADER64.SizeOfImage (0x2a3f000)
-constexpr const char* sha256Prefix="5d9ef2f140b8";
+// Enshrouded, Steam build 27063612 (2026-12-02 07:54, Patch #2 "1.0.2.0" and Hotfix 1.0.2.2); SHA-256 of enshrouded.exe
+// 20f1d447dffba3f027295ce8923296305b3ca7cd3db7e582c6030b958c306e9d (a copy in vrmod/output/exe-backups/20f1d447-20261202-build27063612/;
+// the addresses carried from build 26430625 by tools/match_functions.py and tools/apply_rematch.py, vrmod/output/hook-rematch-20261203).
+constexpr uint32_t timeDateStamp=1796136902u;   // IMAGE_FILE_HEADER.TimeDateStamp
+constexpr uint32_t sizeOfImage=44548096u;       // IMAGE_OPTIONAL_HEADER64.SizeOfImage (0x2a7c000)
+constexpr const char* sha256Prefix="20f1d447dffb";
+// Build 26430625 (2026-11-05 00:19, SHA-256 5d9ef2f140b8...): TimeDateStamp 1793791052, SizeOfImage 44298240. Its executable is
+// kept in vrmod/output/exe-backups/5d9ef2f1-20261105-build26430625/.
 // Build 26320373 (2026-11-02 19:44, SHA-256 0403981fd2e8...): TimeDateStamp 1793351710, SizeOfImage 44302336. Its executable
 // is kept in vrmod/output/exe-backups/0403981f-20261102-build26320373/.
 // Build 26082781 (2026-10-21 19:21, SHA-256 d64966e23b1a...): TimeDateStamp 1792507660, SizeOfImage 44163072. Its executable

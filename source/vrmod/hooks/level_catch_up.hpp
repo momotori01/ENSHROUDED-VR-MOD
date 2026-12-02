@@ -23,18 +23,20 @@
 // EVR_LEVEL_CATCH_UP_TEST=<n> (Mock, no guests there): the host is also taken as a guest of a host n levels higher.
 #include <map>
 namespace levelCatchUp {
-constexpr uintptr_t adminRva=0x3baaf0,adminReturn=0x2d023d,lookupRva=0x9b2900,attributeRva=0x123a930,xpRva=0xe976e0,xpReturn=0x2d1423;
-constexpr uintptr_t taskRva=0x2d0110,readsRva=0x2d0245,levelReadRva=0x2d12ca;
+constexpr uintptr_t adminRva=0x3bfbc0,adminReturn=0x2d2ffd,lookupRva=0x9b8f90,attributeRva=0x126a540,xpRva=0xeb7bc0,xpReturn=0x2d41f3;
+constexpr uintptr_t taskRva=0x2d2ed0,readsRva=0x2d3005,levelReadRva=0x2d409a;
 constexpr const char* adminPattern="8D 41 FF 4C 8B C2 3D FE 03 00 00 77";
-constexpr const char* lookupPattern="40 53 48 83 EC 30 0F B6 44 24 68";
+constexpr const char* lookupPattern="40 53 48 83 EC 30 0F B6 44 24 68 48 8B D9 88";
 constexpr const char* attributePattern="89 54 24 10 53 48 83 EC 20 48 8B D9 48 8D 54 24 38 49 8D 48 68";
 constexpr const char* xpPattern="4C 8B 4A 20 44 8B D1 4D 85 C9 75 06 B8 01 00 00 00 C3";
 // The task's start (push rbp; push r12; lea rbp,[rsp-0x16e8]: the frame), its reads right after the check, and its level action.
-constexpr const char* taskPattern="48 89 4C 24 08 55 41 54 48 8D AC 24 18 E9 FF FF B8 E8 17 00 00";
+// Build 27063612 (2026-12-02): the frame 0x10 larger (lea rbp,[rsp-0x16f8], 0x17f8) - the context argument rbp+0x1710; rbp = rsp+0x100 as before;
+// PlayerInput.fromAdminClient 8 later, so the action's version / target / level +0x4ac / +0x4b0 / +0x4b4.
+constexpr const char* taskPattern="48 89 4C 24 08 55 41 54 48 8D AC 24 08 E9 FF FF B8 F8 17 00 00";
 constexpr const char* readsPattern="48 8B 8D A0 01 00 00 4C 8B BD 70 01 00 00";
-constexpr const char* levelReadPattern="41 8B 87 A4 04 00 00 41 39 85 C0 00 00 00 0F 84";
-constexpr size_t frameRbp=0x100,inputAt=0x170,consumedAt=0x178,registryAt=0x1c0,levelTypeAt=0x1f8,contextAt=0x1700;
-constexpr size_t versionAt=0x4a4,targetAt=0x4a8,levelAt=0x4ac,consumedVersionAt=0xc0;
+constexpr const char* levelReadPattern="41 8B 87 AC 04 00 00 41 39 85 C0 00 00 00 0F 84";
+constexpr size_t frameRbp=0x100,inputAt=0x170,consumedAt=0x178,registryAt=0x1c0,levelTypeAt=0x1f8,contextAt=0x1710;
+constexpr size_t versionAt=0x4ac,targetAt=0x4b0,levelAt=0x4b4,consumedVersionAt=0xc0;
 constexpr uint32_t levelHash=0x724bf568;
 constexpr uint64_t settleMs=10000,confirmMs=3000,retryMs=1000,goneMs=10000;
 constexpr int gap=3,levelLow=1,levelHigh=200;

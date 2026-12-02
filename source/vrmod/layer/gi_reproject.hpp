@@ -24,8 +24,11 @@
 // a test - the taken pixels are painted red in the second eye's indirect light. EVR_GI_REPROJECT_HIDDEN=stretch: a point
 // hidden from the first eye takes the surface past the near thing's edge (before 2026-10-18; the default keeps its own).
 namespace giReproject {
-constexpr uint32_t lightingBytes=74292;
-constexpr const char* lightingSha="50177f15315cb95c82320a0c8fce5a66daec9652786f12601cac48e1355ff537";
+// Patch 1.0.2.0 (build 27063612, 2026-12-02): shader_56315342e07171e, 74592 bytes - set 2 bindings 24 / 32 / 33 as before, binding 24's
+// pixel scale +40, world-to-clip +112, clip-to-camera-relative +176, camera +240 (its OpMemberDecorate offsets). 1.0 to build 26430625:
+// 50177f15315cb95c82320a0c8fce5a66daec9652786f12601cac48e1355ff537, 74292 bytes.
+constexpr uint32_t lightingBytes=74592;
+constexpr const char* lightingSha="3546b745569bc60cfecf493e4b1babdc41cd51279c07b025ea5dcc06f7e29e34";
 constexpr uint32_t gameSet=2,uboBinding=24,irradianceBinding=32,depthBinding=33,ring=16;
 inline bool enabled(){static const bool yes=[]{const char* v=std::getenv("EVR_GI_REPROJECT");return !(v&&!std::strcmp(v,"0"));}();return yes;}
 inline float tolerance(){static const float t=[]{const char* v=std::getenv("EVR_GI_REPROJECT_TOLERANCE");const float f=v?float(std::atof(v)):0.f;return f>0.f&&f<1.f?f:0.03f;}();return t;}

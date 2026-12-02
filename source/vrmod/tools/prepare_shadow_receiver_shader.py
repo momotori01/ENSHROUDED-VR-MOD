@@ -30,6 +30,13 @@ PROFILES = {
                      helpers='vrmod/shaders/shadow_receiver_helpers_1_0.glsl', uniform='_33',
                      normal=('precise float _53 = dot(normalize(_480),', 'evrReceiverNormal=evrNormal(_74,normalize(_480));\n        precise float _53 = dot(normalize(_480),'),
                      gather=[], pcf=[], pcf_all=27),
+    # Patch 1.0.2.0 (build 27063612, 2026-12-02; captured as shader_3351a80862ebf7d2.spv, 19004 bytes): 18 compare taps (two cascades
+    # of nine), the shadow map array _12 and its compare sampler _13 (the unused binding 8 gone), a normal-offset bias of its own, the
+    # cascade with its rotation as _m5 (helpers _1_0_2). The receiver normal goes after the shading normal _406, the point is _70.
+    '9d4aa6d6ece97e13953f30463ed0ad5d2da1b8165f7a7ccef70d0afeb089c13b': dict(
+                     helpers='vrmod/shaders/shadow_receiver_helpers_1_0_2.glsl', uniform='_32',
+                     normal=('vec3 _406 = normalize(_402);', 'vec3 _406 = normalize(_402);\n        evrReceiverNormal=evrNormal(_70,_406);'),
+                     gather=[], pcf=[], pcf_all=18, pcf_names=('_12', '_13')),
 }
 PCF_TAP = re.compile(r'textureGrad\(sampler2DArrayShadow\(_13, _14\), vec4\(vec3\((_\d+), (_\d+)\), (_\d+)\.z\), vec2\(0\.0\), vec2\(0\.0\)\)')
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,7 +79,8 @@ def main():
         for tap, center, cascade in profile['pcf']:
             source = replace_once(source, f'textureGrad(sampler2DArrayShadow(_13, _14), vec4(vec3({tap}, float({cascade})), {center}.z), vec2(0.0), vec2(0.0))', f'evrPcf({tap},{center},{cascade})')
         if profile.get('pcf_all'):
-            source, taps = PCF_TAP.subn(lambda m: f'evrPcf({m.group(1)},{m.group(3)},uint({m.group(2)}))', source)
+            tap_pattern = PCF_TAP if 'pcf_names' not in profile else re.compile(PCF_TAP.pattern.replace('_13, _14', ', '.join(profile['pcf_names'])))
+            source, taps = tap_pattern.subn(lambda m: f'evrPcf({m.group(1)},{m.group(3)},uint({m.group(2)}))', source)
             if taps != profile['pcf_all']:
                 raise ValueError(f'Unexpected compare tap count {taps}')
     comp = args.output / 'shadow_receiver.comp'

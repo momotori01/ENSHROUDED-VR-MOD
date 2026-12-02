@@ -342,6 +342,23 @@ extern "C" __declspec(dllexport) int evrGetPreparedGameQueueFamily(VkInstance in
 // deviceEnds (the game destroys its Vulkan device - it is closing): the session that was kept for the plate goes with
 // it, whichever thread that is; nothing draws any more. Game start 20261014-115547: without this the kept session
 // outlived the device and the game ended with an access violation.
+// A step of the teardown run under a structured exception handler (2026-12-03, build 27063612: every Mock's game ended with
+// "Caught shutdown crash in VulkanGraphicsDevice::destroyDevice" - the teardown at the device's end faulted after
+// native_xr_async_drained, before native_ui_transfer_destroyed, and the DLL's own static destruction then faulted again on
+// the half-closed session). The fault's code and place (module + offset) are recorded; the caller gives the rest up.
+namespace teardownGuard {
+inline int filter(EXCEPTION_POINTERS* p,DWORD* code,uintptr_t* at){*code=p->ExceptionRecord->ExceptionCode;*at=reinterpret_cast<uintptr_t>(p->ExceptionRecord->ExceptionAddress);return EXCEPTION_EXECUTE_HANDLER;}
+inline bool run(void(*f)(void*),void* arg,DWORD* code,uintptr_t* at){__try{f(arg);return true;}__except(filter(GetExceptionInformation(),code,at)){return false;}}
+template<class F> bool guarded(F& f,DWORD& code,uintptr_t& at){return run([](void* p){(*static_cast<F*>(p))();},&f,&code,&at);}
+inline std::string hexOf(uintptr_t v){char b[24];std::snprintf(b,sizeof b,"0x%llx",static_cast<unsigned long long>(v));return b;}
+inline std::string place(uintptr_t at){
+    HMODULE module=nullptr;wchar_t name[MAX_PATH]{};
+    if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(at),&module)||
+       !GetModuleFileNameW(module,name,MAX_PATH))return hexOf(at);
+    std::wstring w(name);w=w.substr(w.find_last_of(L"\\/")+1);std::string n(w.begin(),w.end());
+    return n+"+"+hexOf(at-reinterpret_cast<uintptr_t>(module));
+}
+}
 int closeLiveNativeXr(bool keepForScreen=false,bool deviceEnds=false) noexcept
 {
     if(!liveNativeXr)return 0;
@@ -365,17 +382,29 @@ int closeLiveNativeXr(bool keepForScreen=false,bool deviceEnds=false) noexcept
             desktopMirrorSource(state.device,VK_NULL_HANDLE); // no new desktop blit of the transfer-owned mirror image
             vkCheck(state.xr->vk.vkDeviceWaitIdle(state.xr->vk.device),"native XR teardown idle");
             if(state.asyncCompletion)state.log->event("native_xr_async_drained","\"transfer_pending\":"+std::string(transferPending?"true":"false")+",\"ui_pending\":"+(uiPending?"true":"false")+",\"device_idle_complete\":true,\"submitted_pairs\":"+std::to_string(state.submittedPairs));
-            if(state.uiTransfer){state.uiTransfer.reset();state.log->event("native_ui_transfer_destroyed");}
-            if(state.hands){const bool closed=state.hands->close();state.hands.reset();state.log->event("native_motion_closed","\"success\":"+std::string(closed?"true":"false"));}
-            state.transfer.reset();
-            {auto& vk=state.xr->vk;auto& o=state.own;   // the device is idle (above)
-             for(auto& sl:state.slots){if(sl.image)vk.vkDestroyImage(vk.device,sl.image,nullptr);if(sl.memory)vk.vkFreeMemory(vk.device,sl.memory,nullptr);sl={};}
-             if(o.destroySemaphore){if(o.fromGame)o.destroySemaphore(vk.device,o.fromGame,nullptr);if(o.toGame)o.destroySemaphore(vk.device,o.toGame,nullptr);}
-             if(o.pool)vk.vkDestroyCommandPool(vk.device,o.pool,nullptr);o={};}
-            if(state.edgeTint){state.edgeTint.reset();state.log->event("edge_tint_destroyed","\"frames\":"+std::to_string(edgeTintFrames.load()));}
-            if(state.eyeMark){state.eyeMark.reset();state.log->event("aim_mark_destroyed","\"frames\":"+std::to_string(aimMarkFrames.load()));}
-            if(state.eyePanel){state.eyePanel.reset();state.aimPanelSerial=0;state.log->event("aim_panel_destroyed","\"frames\":"+std::to_string(aimPanelFrames.load()));}
-            state.xr->abortFrame("native_diagnostic_stopped");state.xr->shutdown();
+            const char* step="ui transfer";
+            auto teardown=[&]{
+                if(state.uiTransfer){state.uiTransfer.reset();state.log->event("native_ui_transfer_destroyed");}
+                step="motion";if(state.hands){const bool closed=state.hands->close();state.hands.reset();state.log->event("native_motion_closed","\"success\":"+std::string(closed?"true":"false"));}
+                step="stereo transfer";state.transfer.reset();
+                step="own resources";
+                {auto& vk=state.xr->vk;auto& o=state.own;   // the device is idle (above)
+                 for(auto& sl:state.slots){if(sl.image)vk.vkDestroyImage(vk.device,sl.image,nullptr);if(sl.memory)vk.vkFreeMemory(vk.device,sl.memory,nullptr);sl={};}
+                 if(o.destroySemaphore){if(o.fromGame)o.destroySemaphore(vk.device,o.fromGame,nullptr);if(o.toGame)o.destroySemaphore(vk.device,o.toGame,nullptr);}
+                 if(o.pool)vk.vkDestroyCommandPool(vk.device,o.pool,nullptr);o={};}
+                step="edge tint";if(state.edgeTint){state.edgeTint.reset();state.log->event("edge_tint_destroyed","\"frames\":"+std::to_string(edgeTintFrames.load()));}
+                step="aim mark";if(state.eyeMark){state.eyeMark.reset();state.log->event("aim_mark_destroyed","\"frames\":"+std::to_string(aimMarkFrames.load()));}
+                step="aim panel";if(state.eyePanel){state.eyePanel.reset();state.aimPanelSerial=0;state.log->event("aim_panel_destroyed","\"frames\":"+std::to_string(aimPanelFrames.load()));}
+                step="session";state.xr->abortFrame("native_diagnostic_stopped");state.xr->shutdown();
+            };
+            DWORD code=0;uintptr_t at=0;
+            if(!teardownGuard::guarded(teardown,code,at)){
+                // Given up: the session and what it holds are let go without their destructors (no further Vulkan or
+                // OpenXR call on a teardown that faulted); the device goes on to its own end.
+                note("native_xr_teardown_fault","\"step\":"+jsonString(step)+",\"code\":"+teardownGuard::hexOf(code)+",\"at\":"+jsonString(teardownGuard::place(at))+
+                    ",\"device_ends\":"+(deviceEnds?"true":"false")+",\"released_without_destructors\":true");
+                static_cast<void>(liveNativeXr.release());return 1;
+            }
         }
         state.xr.reset();const auto pendingBurst=nativeCaptureBurst.reset();
         if(pendingBurst)state.log->event("native_burst_capture_cancelled","\"remaining\":"+std::to_string(pendingBurst));

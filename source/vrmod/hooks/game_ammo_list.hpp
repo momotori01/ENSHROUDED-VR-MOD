@@ -9,7 +9,10 @@
 // is taken.
 namespace gameAmmoList {
 struct Entry {uint32_t item=0,entity=0,slot=0,count=0;};
-constexpr uintptr_t arrayOffset=0x15808,storageOffset=0x15830;constexpr uint64_t capacity=64;
+// Build 27063612 (2026-12-02): the controller grew 0x3d8 before here (0x843fb0 wrote +0x157f8, its new form 0x84a120 +0x15bd0;
+// +0x1ec8 the same) - the array taken as moved with it (not seen in the code: the shape check below says whether it holds).
+constexpr uintptr_t arrayOffset=0x15be0,storageOffset=0x15c08;constexpr uint64_t capacity=105;   // build 27063612: 105 entries (64 before;
+// Mock 20261203-021410 game_ammo_list_shape: data = controller+0x15c08, capacity 105 - the 0x3d8 the controller grew is 41 entries of 24)
 inline std::mutex mutex;inline std::vector<Entry> latest;inline uint64_t latestAt=0;inline bool shapeLogged=false;inline unsigned changes=0;
 inline void observe(uintptr_t controller,uint64_t now){
     try{

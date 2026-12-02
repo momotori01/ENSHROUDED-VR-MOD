@@ -14,8 +14,8 @@
 namespace promptPad {
 using IsPad=uint8_t(__fastcall*)(void*);
 inline IsPad original=nullptr;inline bool enabled=false;
-constexpr uintptr_t rva=0xa4dc00;
-constexpr const char* pattern="48 8B 41 10 0F B6 40 01 C3";
+constexpr uintptr_t rva=0x9cba10;
+constexpr const char* pattern="48 8B 01 0F B6 80 BB 00 00";
 inline const int mode=[]{char v[4]{};return GetEnvironmentVariableA("EVR_PROMPT_PAD",v,sizeof v)==1&&v[0]>='0'&&v[0]<='2'?v[0]-'0':2;}();
 inline std::atomic<unsigned> logged{0},forced{0};inline std::atomic<uint64_t> calls{0},inside{0};
 inline std::atomic<uintptr_t> lastPlace{0};inline std::atomic<int> lastAnswer{-1};

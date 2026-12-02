@@ -17,7 +17,8 @@ namespace evr::game {
 // The block of the context that holds the camera, +0x590 .. +0x5d0:
 //   +0x00 position (3 x Q32)  +0x18 orientation (x y z w)  +0x28 scale (1 1 1)  +0x38 distance  +0x3c a byte of the input
 // 1.0 (Hotfix 1.0.0.1, 0x287cd0 reads the orientation at +0x658, June 0x242300 at +0x5a8): the block is +0x640.
-constexpr size_t cursorContextCamera=0x640;
+// Build 27063612 (2026-12-02): 0x28ed30 reads the orientation at +0x668 (+0x658 before) - the block is +0x650.
+constexpr size_t cursorContextCamera=0x650;
 using CursorCameraBytes=std::array<uint8_t,0x40>;
 struct CursorRayResult {
     bool applied=false;const char* reason="";

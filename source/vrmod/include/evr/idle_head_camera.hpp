@@ -15,12 +15,17 @@ namespace evr::game {
 // 6 IsInBuildingDetailTranslationMode, 7 IsInBuildingDetailRotationMode. The two detail modes are no reason to leave the head's
 // walking direction (user: "the forward is fixed once I start moving - the original model's heading, not the headset's").
 constexpr uint8_t clientDetailModes=0xc0;
-constexpr size_t clientInputBytes=0x600,clientEquipAction=0x1c0,clientStick=0x2b8,clientMask=0x3a0,clientDigital=0x3a8,
-    clientInputMode=0x5a1,clientBuildingCamera=0x5aa;
+// Patch 1.0.2.0 (build 27063612, 2026-12-02; the types' own records, scratchpad struct_fields.py): ClientCursorInput grew 8 -
+// mask 0x3a0 -> 0x3a8, digitalInput 0x3a8 -> 0x3b0, toggleConfig 0x598 -> 0x5a0, inputMode 0x5a1 -> 0x5a9, clientOnlyPlayerInput
+// 0x5a4 -> 0x5ac (its +6 the same), the whole 1536 -> 1544.
+constexpr size_t clientInputBytes=0x608,clientEquipAction=0x1c0,clientStick=0x2b8,clientMask=0x3a8,clientDigital=0x3b0,
+    clientInputMode=0x5a9,clientBuildingCamera=0x5b2,clientToggleConfig=0x5a0;
 // The ECS PlayerInput keeps the client's data from +8 (fromClient: the camera +0x28 / +0x40); 1.0: the stick +0x2c0
 // (0x25c), the mask +0x3a8 (0x318), the digital input +0x3b0 (0x320), fromClientInputMode +0x5a9 (0x519),
 // fromClientSettings +0x5ac (0x51a), fromClientIsReadyForGameplay +0x5b8 (0x520).
-constexpr size_t playerInputStick=0x2c0,playerInputMask=0x3a8,playerInputDigital=0x3b0,playerInputMode=0x5a9,playerInputSettings=0x5ac,playerInputReady=0x5b8;
+// Build 27063612: the client's data 8 longer, and ClientPlayerSettings 12 -> 16 (fishingDifficulty at its end): the mask +0x3b0,
+// the digital input +0x3b8, fromClientInputMode +0x5b1, fromClientSettings +0x5b4, fromClientIsReadyForGameplay +0x5c4.
+constexpr size_t playerInputStick=0x2c0,playerInputMask=0x3b0,playerInputDigital=0x3b8,playerInputMode=0x5b1,playerInputSettings=0x5b4,playerInputReady=0x5c4;
 // ActorInput: desiredWorldLookDirection +0x1b8 (0x1a4); the local and world move inputs +0x18c / +0x198 as before.
 constexpr size_t actorInputLook=0x1b8;
 using ClientInputBytes=std::array<uint8_t,clientInputBytes>;

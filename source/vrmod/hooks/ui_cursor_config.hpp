@@ -117,7 +117,8 @@ inline void run(){
 // arrow, spell_panel.hpp - 2026-10-26, user: "the arrows show at every nock; only on a change input, as the spells").
 // FbUiBundle.hud: 0xd918 in build 26320373 (2026-11-02, reflection_struct_diff.py; 55192 = 0xd798 in build 26082781); the cursors
 // inside FbUiHUD stay at +48.
-constexpr uintptr_t hudInBundle=0xd918;
+// Build 27063612 (2026-12-02): FbUiBundle.hud 0xdee8 (FbUiBundle 81976 -> 83600; FbUiHUD.cursors still +0x30, spellsListOffsetX +0xc8).
+constexpr uintptr_t hudInBundle=0xdee8;
 inline std::atomic<uint64_t> hiddenAskedAt{0},shownUntil{0};inline uintptr_t heldCursors=0;inline float heldWas=120.f;inline bool heldWritten=false;inline unsigned quickLogs=0;
 inline float hiddenOffset(){static const float v=[]{char t[32]{};const auto n=GetEnvironmentVariableA("EVR_SPELL_LIST_OFFSET",t,sizeof t);
     const float f=n&&n<sizeof t?std::strtof(t,nullptr):4000.f;return std::isfinite(f)?f:4000.f;}();return v;}

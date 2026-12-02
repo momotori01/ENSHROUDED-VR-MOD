@@ -115,7 +115,7 @@ inline void patch(const game::ClientInputBytes& source,game::ClientInputBytes& o
         // index) and changeEquipmentAction (+17c: inventory slot, version, equipment slot, equip / unequip).
         // toggleConfig (+508): the inputs the player has set to "press again to end" instead of "hold".
         thread_local uint64_t seenDigital=~0ull;thread_local std::array<uint8_t,8> seenBar{};thread_local std::array<uint8_t,16> seenEquip{};static std::atomic<unsigned> lines{0};
-        uint64_t toggles=0;std::memcpy(&toggles,source.data()+0x598,8);   // toggleConfig (0x508 before 1.0)
+        uint64_t toggles=0;std::memcpy(&toggles,source.data()+game::clientToggleConfig,8);   // toggleConfig (0x598 before build 27063612, 0x508 before 1.0)
         toggleConfig.store(toggles);toggleConfigKnown.store(true);
         uint64_t digital=0;std::memcpy(&digital,source.data()+game::clientDigital,8);std::array<uint8_t,8> bar{};std::memcpy(bar.data(),source.data()+game::inputBarAction,8);std::array<uint8_t,16> equip{};std::memcpy(equip.data(),source.data()+game::clientEquipAction,16);
         const auto bytes=[](const uint8_t* p,size_t n){static const char* digits="0123456789abcdef";std::string s;for(size_t i=0;i<n;++i){s+=digits[p[i]>>4];s+=digits[p[i]&15];}return s;};
@@ -130,7 +130,7 @@ inline void patch(const game::ClientInputBytes& source,game::ClientInputBytes& o
     State state;{std::lock_guard<std::mutex> lock(mutex);state=latest;}
     const auto value=inputPose::channel.read(entity,now,inputPose::observationMaxAgeMs);
     game::IdleHeadGate guard;guard.normalUiBound=inputUi::boundGameplay(ui,context,entity,now);   // aiming (aux 3) included: report 11 of 2026-10-18
-    guard.playerStateCurrent=state.entity==entity&&state.milliseconds&&now>=state.milliseconds&&now-state.milliseconds<=200&&read<uint8_t>(context+0x2c61);   // the byte the input message builder copies after the two of +0x5a0 (1.0 0x3a2395: [context+0x2c51]; June 0x3272f7: [context+0x5c0+0xd09]). 2026-10-16: read at +0x648+0xd09 after the 1.0 port, it was never set and the head never steered the walk (headset run 20261016-134128, every Mock since 1.0)
+    guard.playerStateCurrent=state.entity==entity&&state.milliseconds&&now>=state.milliseconds&&now-state.milliseconds<=200&&read<uint8_t>(context+0x2cb1);   // the byte the input message builder copies after the two of +0x5a0 (1.0 0x3a2395: [context+0x2c51]; June 0x3272f7: [context+0x5c0+0xd09]). 2026-10-16: read at +0x648+0xd09 after the 1.0 port, it was never set and the head never steered the walk (headset run 20261016-134128, every Mock since 1.0)
     guard.playerFlags=state.flags;guard.freeCamera=freecam;
     thread_local game::InputPoseToken last;thread_local float yaw=0;
     if(!(last==value.token)){
