@@ -227,7 +227,7 @@ inline DualWield dualWieldLocked(uint32_t local,uint64_t now){
 }
 inline DualWield dualWield(uint32_t local,uint64_t now){std::lock_guard<std::mutex> lock(mutex);return dualWieldLocked(local,now);}
 inline bool modelSlotsKnown=false;
-constexpr std::array<uintptr_t,4> callers{0x38d380,0x38daf6,0x30ce24,0x31c24d};   // build 27063612: the last one by its bytes (the first of the two advances "48 8d 54 24 50 41 b8 b8 00 00 00 e8"; 26430625 0x318d7d)
+constexpr std::array<uintptr_t,4> callers{0x38d4b0,0x38dc26,0x30cf54,0x31c37d};   // build 27063612: the last one by its bytes (the first of the two advances "48 8d 54 24 50 41 b8 b8 00 00 00 e8"; 26430625 0x318d7d)
    // 1.0 (June 0x30b58e, 0x30be82, 0x2a8ee4, 0x2ac095): the second advance of 381ea0 / 382a40 / 303b60, and the advance after 31bb30 (2b2730) in 313231
 inline uint32_t entityFor(void* context){
     const auto task=reinterpret_cast<uintptr_t>(context),state=read<uintptr_t>(task);

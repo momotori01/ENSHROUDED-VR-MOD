@@ -37,17 +37,17 @@ inline uintptr_t __fastcall second(void* graph,void* viewPart,void* third,void* 
 inline void install(){
     if(!wanted())return;
     static const std::vector<uint8_t> pattern{0x48,0x89,0x5C,0x24,0x18,0x55,0x56,0x57,0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57};
-    if(std::memcmp(reinterpret_cast<const void*>(baseAddress+0x126840),pattern.data(),pattern.size()))throw std::runtime_error("motion pack signature differs");
-    const auto* call=reinterpret_cast<const uint8_t*>(baseAddress+0x1398cd);int32_t delta=0;std::memcpy(&delta,call+1,4);
-    if(*call!=0xe8||reinterpret_cast<uintptr_t>(call+5)+delta!=baseAddress+0x126840)throw std::runtime_error("motion pack callsite differs");
-    if(MH_CreateHook(reinterpret_cast<void*>(baseAddress+0x126840),reinterpret_cast<void*>(&pack),reinterpret_cast<void**>(&original))!=MH_OK||
-       MH_EnableHook(reinterpret_cast<void*>(baseAddress+0x126840))!=MH_OK)throw std::runtime_error("motion pack hook failed");
+    if(std::memcmp(reinterpret_cast<const void*>(baseAddress+0x1267a0),pattern.data(),pattern.size()))throw std::runtime_error("motion pack signature differs");
+    const auto* call=reinterpret_cast<const uint8_t*>(baseAddress+0x1397bd);int32_t delta=0;std::memcpy(&delta,call+1,4);
+    if(*call!=0xe8||reinterpret_cast<uintptr_t>(call+5)+delta!=baseAddress+0x1267a0)throw std::runtime_error("motion pack callsite differs");
+    if(MH_CreateHook(reinterpret_cast<void*>(baseAddress+0x1267a0),reinterpret_cast<void*>(&pack),reinterpret_cast<void**>(&original))!=MH_OK||
+       MH_EnableHook(reinterpret_cast<void*>(baseAddress+0x1267a0))!=MH_OK)throw std::runtime_error("motion pack hook failed");
     static const std::vector<uint8_t> secondPattern{0x48,0x8B,0xC4,0x48,0x89,0x58,0x18,0x55,0x56,0x57,0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57};
-    if(std::memcmp(reinterpret_cast<const void*>(baseAddress+0xe3850),secondPattern.data(),secondPattern.size()))throw std::runtime_error("motion second signature differs");
-    const auto* call2=reinterpret_cast<const uint8_t*>(baseAddress+0x139926);std::memcpy(&delta,call2+1,4);
-    if(*call2!=0xe8||reinterpret_cast<uintptr_t>(call2+5)+delta!=baseAddress+0xe3850)throw std::runtime_error("motion second callsite differs");
-    if(MH_CreateHook(reinterpret_cast<void*>(baseAddress+0xe3850),reinterpret_cast<void*>(&motionMatrixWatch::second),reinterpret_cast<void**>(&originalSecond))!=MH_OK||
-       MH_EnableHook(reinterpret_cast<void*>(baseAddress+0xe3850))!=MH_OK)throw std::runtime_error("motion second hook failed");
+    if(std::memcmp(reinterpret_cast<const void*>(baseAddress+0xe3740),secondPattern.data(),secondPattern.size()))throw std::runtime_error("motion second signature differs");
+    const auto* call2=reinterpret_cast<const uint8_t*>(baseAddress+0x139816);std::memcpy(&delta,call2+1,4);
+    if(*call2!=0xe8||reinterpret_cast<uintptr_t>(call2+5)+delta!=baseAddress+0xe3740)throw std::runtime_error("motion second callsite differs");
+    if(MH_CreateHook(reinterpret_cast<void*>(baseAddress+0xe3740),reinterpret_cast<void*>(&motionMatrixWatch::second),reinterpret_cast<void**>(&originalSecond))!=MH_OK||
+       MH_EnableHook(reinterpret_cast<void*>(baseAddress+0xe3740))!=MH_OK)throw std::runtime_error("motion second hook failed");
     enabled=true;logFile->event("motion_matrix_watch_enabled","\"first\":"+std::to_string(range.first)+",\"last\":"+std::to_string(range.second));
 }
 } // namespace motionMatrixWatch
