@@ -223,8 +223,11 @@ void submitted(VkQueue q,VkCommandBuffer c,VkResult result) noexcept {
         r.target->queue=q;r.target->draws=r.draws;
     }
 }
+// VK_SUBOPTIMAL_KHR is a success: the image was presented (2026-12-05, a player's logs EnshroudedVR-logs-20261204-113148:
+// "the HUD is completely invisible" - the game in fullscreen at 1866x1050 had nearly every present return SUBOPTIMAL, the UI
+// was never marked presented and native_ui_omitted "unproven_frame_or_disabled" left it out of every frame).
 void presented(VkQueue q,const VkPresentInfoKHR* info,VkResult result) noexcept {
-    if(!enabled()||result!=VK_SUCCESS||!info||info->swapchainCount!=1)return;
+    if(!enabled()||(result!=VK_SUCCESS&&result!=VK_SUBOPTIMAL_KHR)||!info||info->swapchainCount!=1)return;
     try{
         VkImage wsi=VK_NULL_HANDLE;
         {std::lock_guard<std::mutex> lock(mutex);auto s=swapData.find(info->pSwapchains[0]);
