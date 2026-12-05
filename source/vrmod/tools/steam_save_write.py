@@ -28,6 +28,10 @@ def main():
     p.add_argument('--dry-run', action='store_true')
     p.add_argument('--settings', action='store_true', help='also user_settings.json')
     p.add_argument('--only', action='append', default=[], help='only this file (repeatable)')
+    # 2026-12-05: save_restore_exact.py had put the files back behind Steam's back (this tool skipped), so the files on disk
+    # already matched the snapshot while Steam remembered the sizes of the last run - the game's next start found every
+    # save "corrupted" (read:X size:Y) and asked to reset its settings. --force writes the files through Steam even then.
+    p.add_argument('--force', action='store_true', help='write every selected file through Steam, even one that matches on disk')
     a = p.parse_args()
     game = pathlib.Path(__file__).resolve().parents[2]
     snap = a.snapshot.resolve()
@@ -52,7 +56,7 @@ def main():
             raise SystemExit(f'{rel}: the snapshot does not match its manifest')
         current = (remote / rel).read_bytes() if (remote / rel).exists() else None
         files.append((rel, data, current))
-    changed = [(r, d) for r, d, c in files if c != d]
+    changed = [(r, d) for r, d, c in files if c != d or a.force]
     print(f'snapshot {snap.name}: {len(files)} flat files, {len(changed)} differ:', ', '.join(f'{r} ({len(d)} bytes)' for r, d in changed))
     if a.dry_run or not changed:
         return

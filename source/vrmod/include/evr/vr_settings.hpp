@@ -139,6 +139,11 @@ inline std::vector<std::pair<std::string,std::string>> entries(const std::string
 // start - true = the transformer model (preset K, hooks/dlss_eval_observer.hpp EVR_DLSS_PRESET), false = the game's own
 // choice (its default preset). The blur of a wide outdoor place while moving was less with K on the headset ([Picture]
 // DlssModel = K or Default). K unless set to Default. The game's DLSS library (310.9.1) has the model; FSR 3 is not touched.
+// ofxr (2026-12-05, user: "if OFXR helps, in the package, switched from the exe, nothing for the player to run"): frame
+// generation by OFXR Bridge (optical flow between the game's frames, an OpenXR layer of its own; github.com/djules75/
+// OFXR-Bridge). The package's copy (EnshroudedVR\bin\ofxr) is loaded into the game alone by the loader - nothing is
+// registered on the PC; a player's own OFXR armed by its tray is used instead of it; off, an armed one is kept out of
+// the game ([Picture] FrameGeneration = OFXR or Off). Off unless set; with it the mod's own AFW is off.
 enum class FitView {Auto,Normal,Fit};
 inline const std::vector<std::string>& fitViewNames(){static const std::vector<std::string> names{"Auto","Normal","Fit"};return names;}
 enum class Style {Motion,PadFirst,PadThird};
@@ -148,7 +153,7 @@ struct Values {bool vr=false,online=true;double renderScale=.8;std::string dlss;
     bool realCrouch=true;int crouchDrop=30;int swingSpeed=100;bool armSwim=true;bool hitStop=true;bool uiAutoHide=true;bool menuRefresh=false;
     bool snapTurn=false;int snapTurnAngle=motion::snapAngleDefault;
     double afwRenderScale=0;std::string afwDlss;int afwPacing=0;
-    Style style=Style::Motion;bool padPitchLock=true;int padTilt=0;FitView fitView=FitView::Auto;bool levelCatchUp=false;bool dlssTransformer=true;};
+    Style style=Style::Motion;bool padPitchLock=true;int padTilt=0;FitView fitView=FitView::Auto;bool levelCatchUp=false;bool dlssTransformer=true;bool ofxr=false;};
 inline bool padStyle(const Values& v){return v.style!=Style::Motion;}
 constexpr int swingSpeedLow=50,swingSpeedHigh=150,swingSpeedStep=5;
 inline int clampSwingSpeed(int percent){
@@ -174,6 +179,7 @@ inline Values read(const std::string& ini){
     {const auto m=get(ini,"Picture","AfwDlss");for(const auto& known:dlssModes())if(sameText(known,m))out.afwDlss=known;}
     out.afwPacing=int(number("Picture","AfwPacing",d.afwPacing,0.,2.));
     {const auto m=get(ini,"Picture","DlssModel");if(sameText(m,"Default")||sameText(m,"Game"))out.dlssTransformer=false;}
+    {const auto fg=get(ini,"Picture","FrameGeneration");out.ofxr=sameText(fg,"OFXR")||sameText(fg,"On")||fg=="1";}
     {const auto st=get(ini,"Mode","Style");for(size_t i=0;i<styleNames().size();++i)if(sameText(styleNames()[i],st))out.style=Style(i);}
     out.padPitchLock=flag("Pad","PitchLock",d.padPitchLock);out.padTilt=int(std::lround(number("Pad","Tilt",d.padTilt,padTiltLow,padTiltHigh)));
     {const auto fv=get(ini,"Picture","FitView");
@@ -181,7 +187,8 @@ inline Values read(const std::string& ini){
      else if(sameText(fv,"Normal")||sameText(fv,"SteamVR")||sameText(fv,"Off"))out.fitView=FitView::Normal;}
     return out;
 }
-// The values a VR start uses: with the alternate eyes their own picture size and DLSS mode, when set.
-inline Values forStart(Values v){if(v.alternateEyes){if(v.afwRenderScale>0)v.renderScale=v.afwRenderScale;if(!v.afwDlss.empty())v.dlss=v.afwDlss;}return v;}
+// The values a VR start uses: with the alternate eyes their own picture size and DLSS mode, when set. OFXR's frame
+// generation and the mod's AFW are not used together: OFXR wins.
+inline Values forStart(Values v){if(v.ofxr){v.alternateEyes=false;v.eyeWarp=0;}if(v.alternateEyes){if(v.afwRenderScale>0)v.renderScale=v.afwRenderScale;if(!v.afwDlss.empty())v.dlss=v.afwDlss;}return v;}
 inline std::string text(double v){char b[32];std::snprintf(b,sizeof b,"%.2f",v);std::string s=b;while(s.size()>3&&s.back()=='0')s.pop_back();return s;}
 } // namespace evr::settings

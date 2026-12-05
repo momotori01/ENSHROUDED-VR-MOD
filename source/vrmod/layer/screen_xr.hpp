@@ -33,6 +33,8 @@ struct State {
     PFN_vkCreateSemaphore createSemaphore=nullptr;PFN_vkDestroySemaphore destroySemaphore=nullptr;PFN_vkCmdCopyBufferToImage copyBufferToImage=nullptr;
     // The picture of the last present, kept in TRANSFER_SRC_OPTIMAL between its uses.
     VkImage saved{};VkDeviceMemory savedMemory{};VkFormat savedFormat=VK_FORMAT_UNDEFINED;uint32_t width=0,height=0;bool written=false;uint64_t savedPresent=0;
+    bool framePending=false;uint64_t deferredFrames=0;   // a queue layer above (queue_layer_above.hpp): the frame after the next acquire
+    bool sessionPending=false;DWORD sessionThread=0;DeviceDispatch sessionDispatch{};   // ... and the session, made after the next acquire too
     std::array<Slot,3> slots{};uint32_t next=0;
     VkCommandPool pool{};VkCommandBuffer cmd{};VkFence fence{};  // the copy onto the plate
     VkBuffer dot{};VkDeviceMemory dotMemory{};uint8_t* dotBytes=nullptr;int dotLook=-1;
@@ -198,7 +200,7 @@ inline bool save(VkQueue queue,const VkPresentInfoKHR* present,VkPresentInfoKHR&
     std::vector<VkPipelineStageFlags> stages(replacement.waitSemaphoreCount,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
     VkSubmitInfo s{VK_STRUCTURE_TYPE_SUBMIT_INFO};s.waitSemaphoreCount=replacement.waitSemaphoreCount;s.pWaitSemaphores=replacement.pWaitSemaphores;s.pWaitDstStageMask=stages.data();
     s.commandBufferCount=1;s.pCommandBuffers=&slot.cmd;s.signalSemaphoreCount=1;s.pSignalSemaphores=&slot.done;
-    vkCheck(v.vkQueueSubmit(queue,1,&s,slot.fence),"screen save submit");
+    vkCheck(queueLayerAbove::submitInside(v.vkQueueSubmit,v.device,queue,1,&s,slot.fence),"screen save submit");   // inside the game's present
     waitOut=slot.done;replacement.waitSemaphoreCount=1;replacement.pWaitSemaphores=&waitOut;
     state.written=true;state.savedPresent=presents.load();++state.saves;return true;
 }
@@ -416,9 +418,35 @@ inline bool insteadOfEyes(LiveNativeXr& live) noexcept {
         return true;
     }
 }
+// Where a failure of the plate's present was thrown (2026-12-05: with OFXR Bridge's OpenXR layer, "resource deadlock would
+// occur" - a mutex taken again by its own thread, which one the message does not say): while present runs, the first four
+// C++ exceptions of this thread (a rethrow is one more) take the modules and offsets of their stacks (moduleStack,
+// queue_trace.hpp; evr_diagnostic.map names the functions), written with screen_xr_failed.
+namespace throwSite {
+inline thread_local bool watching=false,inHandler=false;inline thread_local std::string stacks;inline thread_local int count=0;
+inline LONG CALLBACK handler(EXCEPTION_POINTERS* e){
+    if(watching&&!inHandler&&count<4&&e&&e->ExceptionRecord&&e->ExceptionRecord->ExceptionCode==0xE06D7363){
+        inHandler=true;try{stacks+=std::string(count++?",":"")+moduleStack();}catch(...){}inHandler=false;}
+    return EXCEPTION_CONTINUE_SEARCH;}
+struct Watch{Watch(){static const PVOID installed=AddVectoredExceptionHandler(0,handler);(void)installed;stacks.clear();count=0;watching=true;}~Watch(){watching=false;}};
+}
+// The plate's OpenXR session, on the thread that presents: in its present, or after its next acquire (queue_layer_above.hpp).
+inline bool makeSession(const DeviceDispatch& dd){
+    // The session's binding wants the GPU's application-level handle (what the hooks hand over from the game).
+    std::shared_ptr<diagnostic::XrPreflight> preflight;
+    {std::lock_guard<std::mutex> lock(mutex);auto parent=instances.find(key(dd.instance));if(parent!=instances.end()&&!parent->second.fixture)preflight=parent->second.preflight;}
+    if(!preflight){state.failed=true;note("screen_xr_failed","\"where\":\"session\",\"reason\":\"OpenXR was not prepared for this instance\"");return false;}
+    const auto gpu=preflight->runtimeGpu(dd.instance);
+    note("screen_xr_gpu","\"present\":"+std::to_string(presents.load()));
+    const int made=createLiveNativeXr(dd.instance,gpu,dd.device,dd.fixtureBinding->queueFamily,eyeScale(),diagnostic::maximumNativeDiagnosticFrames);
+    if(made||!liveNativeXr){state.failed=true;note("screen_xr_failed","\"where\":\"session\",\"result\":"+std::to_string(made));return false;}
+    liveNativeXr->log->event("screen_xr_session","\"eye_scale\":"+std::to_string(eyeScale())+",\"present\":"+std::to_string(presents.load())+",\"thread\":"+std::to_string(GetCurrentThreadId()));
+    return true;
+}
 // Once per present, before the desktop mirror. May replace what the present waits for (as the mirror does).
 inline void present(VkQueue queue,const VkPresentInfoKHR* p,VkPresentInfoKHR& replacement,VkSemaphore& waitOut) noexcept {
     if(!requested()||state.failed||!p||p->swapchainCount!=1)return;
+    const throwSite::Watch watchThrows;
     try{
         DeviceDispatch dd{};uint32_t family=UINT32_MAX;SwapData swap;
         {std::lock_guard<std::mutex> lock(mutex);
@@ -430,19 +458,18 @@ inline void present(VkQueue queue,const VkPresentInfoKHR* p,VkPresentInfoKHR& re
             if(!state.formatTold){state.formatTold=true;note("screen_xr_off","\"reason\":\"the game's swapchain cannot be copied as it is\",\"format\":"+std::to_string(swap.format)+",\"usage\":"+std::to_string(swap.usage));}
             return;}
         if(!liveNativeXr){
-            if(presents.load()<firstPresent())return;                              // the game's window first
+            if(presents.load()<firstPresent()||state.sessionPending)return;        // the game's window first; or the session is on its way
+            // With a layer above that holds this queue across the present (queue_layer_above.hpp), the session too waits
+            // for the next acquire: making it, OFXR Bridge's OpenXR layer (its Vulkan-D3D12 bridge, on SteamVR) submits to
+            // this queue inside xrCreateSwapchain - and std::terminate in that layer, not an exception for this catch
+            // (2026-12-05, a player's start on SteamVR, three dumps alike: evrQueuePresentKHR -> present -> createLiveNativeXr
+            // -> OpenXrClient::init -> XR_APILAYER_XRFrameBridge -> OFXR_vulkan_queue_layer -> EDEADLK -> abort).
+            const bool later=queueLayerAbove::holdsQueues(dd.device);
             // The steps up to the session, each written at once (2026-11-09: a player's start stopped here, before the
             // native-xr folder, without a trace of which step).
-            note("screen_xr_begin","\"present\":"+std::to_string(presents.load())+",\"thread\":"+std::to_string(GetCurrentThreadId()));
-            // The session's binding wants the GPU's application-level handle (what the hooks hand over from the game).
-            std::shared_ptr<diagnostic::XrPreflight> preflight;
-            {std::lock_guard<std::mutex> lock(mutex);auto parent=instances.find(key(dd.instance));if(parent!=instances.end()&&!parent->second.fixture)preflight=parent->second.preflight;}
-            if(!preflight){state.failed=true;note("screen_xr_failed","\"where\":\"session\",\"reason\":\"OpenXR was not prepared for this instance\"");return;}
-            const auto gpu=preflight->runtimeGpu(dd.instance);
-            note("screen_xr_gpu","\"present\":"+std::to_string(presents.load()));
-            const int made=createLiveNativeXr(dd.instance,gpu,dd.device,dd.fixtureBinding->queueFamily,eyeScale(),diagnostic::maximumNativeDiagnosticFrames);
-            if(made||!liveNativeXr){state.failed=true;note("screen_xr_failed","\"where\":\"session\",\"result\":"+std::to_string(made));return;}
-            liveNativeXr->log->event("screen_xr_session","\"eye_scale\":"+std::to_string(eyeScale())+",\"present\":"+std::to_string(presents.load())+",\"thread\":"+std::to_string(GetCurrentThreadId()));
+            note("screen_xr_begin","\"present\":"+std::to_string(presents.load())+",\"thread\":"+std::to_string(GetCurrentThreadId())+",\"after_acquire\":"+(later?"true":"false"));
+            if(later){state.sessionPending=true;state.sessionThread=GetCurrentThreadId();state.sessionDispatch=dd;return;}
+            if(!makeSession(dd))return;
         }
         auto& live=*liveNativeXr;
         modUpdate::start();                                                        // once: is a newer mod out?
@@ -457,11 +484,46 @@ inline void present(VkQueue queue,const VkPresentInfoKHR* p,VkPresentInfoKHR& re
         const bool warming=(worldFrame||hooksDriving)&&live.worldSession&&!live.worldPairs&&state.written;
         if(!warming&&!save(queue,p,replacement,waitOut,swap))return;
         if(worldFrame||hooksDriving){if(state.buttons.left||state.keys.anyDown())letGo();return;}                           // its end shows the plate (insteadOfEyes)
+        // With a layer above that holds this queue across the present (queue_layer_above.hpp), the frame's OpenXR calls - the
+        // runtime and that layer's own OpenXR layer submit to this queue inside them - wait for this thread's next
+        // vkAcquireNextImageKHR, outside every queue call (afterAcquire).
+        if(queueLayerAbove::holdsQueues(dd.device)){state.framePending=true;return;}
         if(!live.xr->beginScreenFrame())return;                                    // the session is not running (yet)
         frame(live,true);
     }catch(const std::exception& e){
-        if(++state.failures<=5)note("screen_xr_failed","\"where\":\"present\",\"reason\":"+jsonString(e.what()));
+        if(++state.failures<=5)note("screen_xr_failed","\"where\":\"present\",\"reason\":"+jsonString(e.what())+",\"stacks\":["+throwSite::stacks+"]");
         if(state.failures>=5||!liveNativeXr)state.failed=true;   // no session could be made: not tried on every present
+        try{if(liveNativeXr&&liveNativeXr->xr&&liveNativeXr->xr->hasPendingFrame())liveNativeXr->xr->abortFrame("screen_frame_failure");}catch(...){}
+    }
+}
+// The plate's frame that present left for later (a queue layer above, queue_layer_above.hpp): after the game's next
+// vkAcquireNextImageKHR on the session's thread - outside every queue call, and before the game draws its next picture.
+inline void afterAcquire(VkDevice device) noexcept {
+    if(state.failed)return;
+    if(state.sessionPending){
+        if(state.sessionThread!=GetCurrentThreadId()||state.sessionDispatch.device!=device)return;
+        state.sessionPending=false;
+        const throwSite::Watch watchThrows;
+        try{if(makeSession(state.sessionDispatch))note("screen_xr_session_after_acquire","\"present\":"+std::to_string(presents.load()));}
+        catch(const std::exception& e){
+            note("screen_xr_failed","\"where\":\"session after acquire\",\"reason\":"+jsonString(e.what())+",\"stacks\":["+throwSite::stacks+"]");
+            state.failed=true;}
+        return;}
+    if(!state.framePending||!liveNativeXr)return;
+    auto& live=*liveNativeXr;
+    if(live.thread!=GetCurrentThreadId()||live.device!=device)return;
+    state.framePending=false;
+    const throwSite::Watch watchThrows;
+    try{
+        const bool worldFrame=live.xr->hasPendingFrame();
+        const bool hooksDriving=live.worldSession&&GetTickCount64()-live.lastWorldBegin<=500;
+        if(worldFrame||hooksDriving)return;                                        // a world's eyes took over meanwhile
+        if(!live.xr->beginScreenFrame())return;
+        frame(live,true);
+        if(++state.deferredFrames<=3)note("screen_xr_frame_after_acquire","\"count\":"+std::to_string(state.deferredFrames));
+    }catch(const std::exception& e){
+        if(++state.failures<=5)note("screen_xr_failed","\"where\":\"after acquire\",\"reason\":"+jsonString(e.what())+",\"stacks\":["+throwSite::stacks+"]");
+        if(state.failures>=5)state.failed=true;
         try{if(liveNativeXr&&liveNativeXr->xr&&liveNativeXr->xr->hasPendingFrame())liveNativeXr->xr->abortFrame("screen_frame_failure");}catch(...){}
     }
 }

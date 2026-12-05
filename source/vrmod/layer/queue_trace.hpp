@@ -61,7 +61,7 @@ VKAPI_ATTR void VKAPI_CALL evrDestroySemaphore(VkDevice device, VkSemaphore sema
     { std::lock_guard<std::mutex> lock(mutex);
       auto found = semaphoreTypes.find(key(device));
       if (found != semaphoreTypes.end()) found->second.erase(semaphore); }
-    fn(device, semaphore, allocator);
+    if (fn) fn(device, semaphore, allocator);   // no fn: the device is gone (attachment_trace.hpp evrDestroyImage)
 }
 bool traceQueueEnabled()
 {

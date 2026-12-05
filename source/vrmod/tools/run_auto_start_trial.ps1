@@ -13,7 +13,8 @@ param(
     [switch]$LevelCatchUp,                           # [Online] LevelCatchUp=1 (2026-11-10: the host's level catch-up for guests)
     [switch]$FakeBody,                               # Flat: the in-process self test - a made-up body with waving arms on the own character
     [switch]$NoRuntime,                              # MockVr: an OpenXR runtime that is not there (a PC without a headset's runtime)
-    [string]$PlateDump=''                            # MockVr: "n,m" - the plate's image of the n-th screen frame and the m-th world frame with the plate, read back (EVR_SCREEN_XR_DUMP)
+    [string]$PlateDump='',                           # MockVr: "n,m" - the plate's image of the n-th screen frame and the m-th world frame with the plate, read back (EVR_SCREEN_XR_DUMP)
+    [switch]$Ofxr                                    # [Picture] FrameGeneration=OFXR (2026-12-05: OFXR Bridge in the package)
 )
 # A start of the game the way a player's start goes (user, 2026-10-14: "started from the Steam launcher as usual, the
 # game starts with the settings of last time"): enshrouded.exe is started with nothing of the development launch in
@@ -48,7 +49,7 @@ $out=Join-Path $mod ('output/auto-start-'+(Get-Date -Format 'yyyyMMdd-HHmmss'));
 $ini=$null
 if($Mode -ne 'Installed'){
     $number={param($v) $v.ToString([Globalization.CultureInfo]::InvariantCulture)}
-    $lines=@('; a test''s settings (tools/run_auto_start_trial.ps1)','[Mode]',"VR=$(if($Mode -eq 'MockVr'){1}else{0})","Style=$Style",'[Pad]',"PitchLock=$PadPitchLock","Tilt=$PadTilt",'[Online]',"Sync=$(if($Mode -eq 'Off'){0}else{1})","LevelCatchUp=$(if($LevelCatchUp){1}else{0})",'[Picture]',"RenderScale=$(& $number $RenderScale)",'Dlss=Quality','Sharpness=0.2','[Log]','Keep=0','[Environment]')
+    $lines=@('; a test''s settings (tools/run_auto_start_trial.ps1)','[Mode]',"VR=$(if($Mode -eq 'MockVr'){1}else{0})","Style=$Style",'[Pad]',"PitchLock=$PadPitchLock","Tilt=$PadTilt",'[Online]',"Sync=$(if($Mode -eq 'Off'){0}else{1})","LevelCatchUp=$(if($LevelCatchUp){1}else{0})",'[Picture]',"RenderScale=$(& $number $RenderScale)",'Dlss=Quality','Sharpness=0.2',"FrameGeneration=$(if($Ofxr){'OFXR'}else{'Off'})",'[Log]','Keep=0','[Environment]')
     if($Mode -eq 'MockVr'){
         & 'S:/stable/Python31011/python.exe' vrmod/tools/validate_mock_hands.py $Hands;if($LASTEXITCODE -ne 0){throw 'The hand script failed its preflight.'}
         Copy-Item -LiteralPath $Hands -Destination (Join-Path $out 'mock-hands.csv');Copy-Item -LiteralPath $Pose -Destination (Join-Path $out 'mock-pose.csv')

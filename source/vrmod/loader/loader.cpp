@@ -160,7 +160,56 @@ std::wstring registryText(HKEY root,const wchar_t* key,const wchar_t* name){
     wchar_t value[1024]{};DWORD bytes=sizeof value-sizeof(wchar_t);
     return RegGetValueW(root,key,name,RRF_RT_REG_SZ,nullptr,value,&bytes)==ERROR_SUCCESS?std::wstring(value):std::wstring();
 }
+// The implicit layers registered under key (the manifests' paths; a value of 0 is an enabled one), "none" when there are none.
+// 2026-12-05: OFXR Bridge (frame generation for OpenXR, run beside the mod by players) registers its layers only while its tray
+// is armed, so a report made afterwards would not show it - the start writes them down.
+std::string implicitLayers(const wchar_t* key){
+    std::string out;
+    for(const auto& root:{std::pair<HKEY,const char*>{HKEY_CURRENT_USER,"user"},std::pair<HKEY,const char*>{HKEY_LOCAL_MACHINE,"machine"}}){
+        HKEY h{};if(RegOpenKeyExW(root.first,key,0,KEY_READ,&h)!=ERROR_SUCCESS)continue;
+        for(DWORD i=0;i<256;i++){wchar_t name[1024]{};DWORD length=1023,type=0,value=1,bytes=sizeof value;
+            if(RegEnumValueW(h,i,name,&length,nullptr,&type,reinterpret_cast<BYTE*>(&value),&bytes)!=ERROR_SUCCESS)break;
+            const std::wstring path(name);const auto slash=path.find_last_of(L"\\/");
+            out+=std::string(out.empty()?"":"; ")+narrow(slash==std::wstring::npos?path:path.substr(slash+1))+" ("+root.second+(type==REG_DWORD&&value==0?"":", off")+")";}
+        RegCloseKey(h);}
+    return out.empty()?std::string("none"):out;
+}
 bool onSearchPath(const wchar_t* name){wchar_t found[MAX_PATH]{};return SearchPathW(nullptr,name,nullptr,MAX_PATH,found,nullptr)!=0;}
+
+// ---- OFXR Bridge's frame generation ([Picture] FrameGeneration; include/evr/vr_settings.hpp ofxr) ----
+// A player's own OFXR Bridge armed by its tray: its OpenXR layer registered for this user, switched on, its manifest there.
+bool ofxrArmedByTray(){
+    HKEY h{};if(RegOpenKeyExW(HKEY_CURRENT_USER,L"SOFTWARE\\Khronos\\OpenXR\\1\\ApiLayers\\Implicit",0,KEY_READ,&h)!=ERROR_SUCCESS)return false;
+    bool armed=false;
+    for(DWORD i=0;i<256&&!armed;i++){wchar_t name[1024]{};DWORD length=1023,type=0,value=1,bytes=sizeof value;
+        if(RegEnumValueW(h,i,name,&length,nullptr,&type,reinterpret_cast<BYTE*>(&value),&bytes)!=ERROR_SUCCESS)break;
+        std::wstring lower(name);for(auto& c:lower)c=wchar_t(towlower(c));
+        armed=type==REG_DWORD&&value==0&&lower.find(L"xrframebridge")!=std::wstring::npos&&GetFileAttributesW(name)!=INVALID_FILE_ATTRIBUTES;}
+    RegCloseKey(h);return armed;
+}
+// The package's copy (EnshroudedVR\bin\ofxr, tools/pack_release.ps1) comes into this game alone by the loaders' variables:
+// OFXR's OpenXR layer as an explicit layer of the mod's OpenXR loader, its Vulkan queue layer above the mod's layer (where
+// its tray's registration puts it; the mod works with it there, layer/queue_layer_above.hpp). Nothing is registered on the
+// PC, and programs the game starts get the variables back as they were. A player's own copy armed by its tray is used
+// instead (its version and settings); with the setting off, such a copy is kept out of the game by the variables its own
+// manifests name (disable_environment).
+void ofxrEnvironment(){
+    const bool theirs=ofxrArmedByTray();
+    const std::wstring dir=g.paths.bin+L"\\ofxr";
+    if(g.values.ofxr){
+        if(theirs){say("OFXR: on - the player's own OFXR Bridge is armed by its tray; that one is used, with its settings");return;}
+        for(const wchar_t* file:{L"XR_APILAYER_XRFrameBridge_diagnostic.dll",L"OFXR_vulkan_queue_layer.dll",L"ofxr_openxr_layer.json",L"ofxr_vulkan_layer.json",L"ofxr_bridge.ini"})
+            if(!exists(dir+L"\\"+file)){say("OFXR: on, but "+narrow(file)+" is missing in EnshroudedVR\\bin\\ofxr (extract the whole package again) - without it");return;}
+        setEnvironment(L"XR_API_LAYER_PATH",dir);setEnvironment(L"XR_ENABLE_API_LAYERS",L"XR_APILAYER_XRFrameBridge_diagnostic");
+        setEnvironment(L"VK_LAYER_PATH",g.paths.bin+L";"+dir);setEnvironment(L"VK_INSTANCE_LAYERS",L"VK_LAYER_OFXR_queue_serialize;VK_LAYER_EVR_diagnostic");
+        say("OFXR: on - the package's copy (EnshroudedVR\\bin\\ofxr) in this game");
+    }else if(theirs&&!evr::settings::get(g.iniText,"Picture","FrameGeneration").empty()){
+        // Kept out only when the player chose Off in the settings: without the line (0.9.31 went out without the package's
+        // copy or its row in the exe) a player's own OFXR is left as it was before.
+        setEnvironment(L"XRFG_DISABLE_OFXR_BRIDGE",L"1");setEnvironment(L"OFXR_DISABLE_VULKAN_QUEUE_LAYER",L"1");
+        say("OFXR: off - the player's own OFXR Bridge is armed by its tray; kept out of this game");}
+    else if(theirs)say("OFXR: the player's own OFXR Bridge is armed by its tray (no FrameGeneration in the settings: left as it is)");
+}
 
 // ---- the game's render settings for VR: changed at a VR start, put back at the next start without VR (the game
 // writes the file when it closes, so not before). Since 1.0 (2026-10-16) the game reads them from Saved Games\keen
@@ -463,7 +512,7 @@ void begin(){
     if(!readFile(g.ini,g.iniText))say("settings: "+narrow(g.ini)+" is not there; the defaults are used (VR off)");
     g.values=evr::settings::forStart(evr::settings::read(g.iniText));   // with the alternate eyes, their own picture (2026-10-23)
     say("settings: VR="+std::to_string(int(g.values.vr))+" Sync="+std::to_string(int(g.values.online))+" RenderScale="+evr::settings::text(g.values.renderScale)+" Dlss="+g.values.dlss+
-        " Sharpness="+evr::settings::text(g.values.sharpness)+" GiQuality="+g.values.giQuality+" LogKeep="+std::to_string(g.values.keepLogs)+" RealCrouch="+std::to_string(int(g.values.realCrouch))+" CrouchDrop="+std::to_string(g.values.crouchDrop)+" SwingSpeed="+std::to_string(g.values.swingSpeed)+" ArmSwim="+std::to_string(int(g.values.armSwim))+" SnapTurn="+std::to_string(int(g.values.snapTurn))+" SnapTurnAngle="+std::to_string(g.values.snapTurnAngle)+" UiAutoHide="+std::to_string(int(g.values.uiAutoHide))+" MenuRefresh="+std::to_string(int(g.values.menuRefresh))+" AlternateEyes="+std::to_string(int(g.values.alternateEyes))+" AfwPacing="+std::to_string(g.values.afwPacing)+" FitView="+evr::settings::fitViewNames()[size_t(g.values.fitView)]+" LevelCatchUp="+std::to_string(int(g.values.levelCatchUp))+" DlssModel="+(g.values.dlssTransformer?"K":"Default")+(given?" (from EVR_AUTO_INI)":""));
+        " Sharpness="+evr::settings::text(g.values.sharpness)+" GiQuality="+g.values.giQuality+" LogKeep="+std::to_string(g.values.keepLogs)+" RealCrouch="+std::to_string(int(g.values.realCrouch))+" CrouchDrop="+std::to_string(g.values.crouchDrop)+" SwingSpeed="+std::to_string(g.values.swingSpeed)+" ArmSwim="+std::to_string(int(g.values.armSwim))+" SnapTurn="+std::to_string(int(g.values.snapTurn))+" SnapTurnAngle="+std::to_string(g.values.snapTurnAngle)+" UiAutoHide="+std::to_string(int(g.values.uiAutoHide))+" MenuRefresh="+std::to_string(int(g.values.menuRefresh))+" AlternateEyes="+std::to_string(int(g.values.alternateEyes))+" AfwPacing="+std::to_string(g.values.afwPacing)+" FitView="+evr::settings::fitViewNames()[size_t(g.values.fitView)]+" LevelCatchUp="+std::to_string(int(g.values.levelCatchUp))+" DlssModel="+(g.values.dlssTransformer?"K":"Default")+" FrameGeneration="+(g.values.ofxr?"OFXR":"Off")+(given?" (from EVR_AUTO_INI)":""));
     say("settings: Style="+evr::settings::styleNames()[size_t(g.values.style)]+" PitchLock="+std::to_string(int(g.values.padPitchLock))+" Tilt="+std::to_string(g.values.padTilt));
     if(!supportedBuild()){restoreRenderSettings();status("Off: this version of the game is not the one the mod was made for (the game was updated?); the game runs without the mod");return;}
     applyRecommendedGraphics();
@@ -480,6 +529,8 @@ void begin(){
         else if(!runtime)whyNot="the Microsoft Visual C++ x64 runtime is missing (install https://aka.ms/vs/17/release/vc_redist.x64.exe)";
         else if(!g.runtimeGiven&&active.empty())whyNot="no OpenXR runtime is set on this PC (set SteamVR as the OpenXR runtime in its settings)";
         else say("OpenXR runtime: "+(g.runtimeGiven?std::string("given by XR_RUNTIME_JSON"):narrow(active)));
+        say("OpenXR implicit layers: "+implicitLayers(L"SOFTWARE\\Khronos\\OpenXR\\1\\ApiLayers\\Implicit"));
+        say("Vulkan implicit layers: "+implicitLayers(L"SOFTWARE\\Khronos\\Vulkan\\ImplicitLayers"));
         if(!whyNot.empty()){g.vr=false;say("VR is not started: "+whyNot);}
     }
     g.flat=!g.vr&&g.values.online&&hooks&&runtime;
@@ -515,6 +566,7 @@ void begin(){
         // 2026-10-14 12:39: "preflight requires explicit absolute runtime/loader paths" - the Mock tests had always
         // named their runtime.
         if(!g.runtimeGiven&&!g.activeRuntime.empty()){setEnvironment(L"XR_RUNTIME_JSON",g.activeRuntime);say("XR_RUNTIME_JSON set to the PC's active OpenXR runtime");}
+        ofxrEnvironment();
         say(std::string("environment of a VR start set (shadow receiver shader ")+(shaders.shadowReceiver.empty()?"no":"yes")+", GI probe shader "+(shaders.giProbe.empty()?"no":"yes")+", C runtime copy "+(g_put?"yes":"no")+")");
     }
     // [Environment] of the settings file, on top (tests, looking into a problem).

@@ -34,7 +34,7 @@ inline void failure(const char* reason){failed=true;++failures;try{logFile->even
 // redraw, guess). EVR_SHARE_SHADOW_CASCADES=0 turns it off.
 inline const bool shareCascades=[]{char v[8]{};const auto n=GetEnvironmentVariableA("EVR_SHARE_SHADOW_CASCADES",v,sizeof v);return !(n==1&&v[0]=='0');}();
 // The right eye's cascades are the left eye's - and with them the left eye's camera (2026-10-18). The setup keeps the
-// camera's place in each cascade (shadow object + 0x100 + 0x200 k), and the shadow pass turns the eye's camera-relative
+// camera's place in each cascade (shadow object + cascadesAt + 0x200 k), and the shadow pass turns the eye's camera-relative
 // position into the cascade's map (shaders/.../shadow_receiver.comp: the screen-to-camera matrix, then the cascade's 3x4).
 // So the right eye looked its shadows up 6.5 cm (the eyes' distance) off: its shadows had the left eye's place in its
 // picture, no depth of their own (Mock, the altar of the 03:06 save: the sun spots 6 px left of the tiles' far edge with
@@ -48,9 +48,24 @@ inline const bool shareCascades=[]{char v[8]{};const auto n=GetEnvironmentVariab
 // C2 -113510: sun spots still -6 px): the six bounding planes at +0x90..+0xef and the camera at +0x10 - not what the
 // shadow pass reads. EVR_SHADOW_EYE_FIX: matrix (default), planes, position (bits 4 / 1 / 2 may be combined as a
 // number), 0 = as before.
+// Where the cascades begin in the shadow object (each 0x200 bytes): 0x100 to build 26430625; 0xe0 from Patch #2 (build 27063612,
+// 2026-12-03) on - the fields before them shrank by 0x20, the cascades' own layout is the same (Mock 20261205-123900,
+// EVR_SHADOW_OBJECT_DUMP: the left camera at 0xf0, 0x2f0, 0x4f0, 0x6f0; the planes, the 3x3 and the translation and its copy at
+// the same places from there). With 0x100 no cascade matched the left camera from 12-03 on ("cascades":0 in every
+// shadow_eye_offset_fixed): the right eye's sun shadows were 6.5 cm off again - headset 12-05: "a rock's shadow in one eye
+// only", "the shadows on the ground have the wrong depth".
+constexpr uintptr_t cascadesAt=0xe0;
 inline const int shadowEyeFix=[]{char v[16]{};const auto n=GetEnvironmentVariableA("EVR_SHADOW_EYE_FIX",v,sizeof v);
-    if(!n||n>=sizeof v)return 4;const std::string s(v,n);if(s=="matrix")return 4;if(s=="planes")return 1;if(s=="position")return 2;return std::clamp(std::atoi(s.c_str()),0,7);}();
+    if(!n||n>=sizeof v)return 4;const std::string s(v,n);if(s=="matrix")return 4;if(s=="planes")return 1;if(s=="position")return 2;return std::clamp(std::atoi(s.c_str()),0,31);}();
+// Patch #2 (build 27063612; 2026-12-05 test): the game's shadow pass now turns the camera-relative point with the cascade's
+// rotation (its columns at +0x1b0, +0x1c0, +0x1d0), picks the cascade by a circle around its centre and scales and offsets
+// the result. With the translations alone corrected (+0x1a0, +0x120) the right eye's sunlit patches stayed 12 rows off
+// (Mock 20261205-124929). Bits 8 and 16 move the cascade's centre too, by the eyes' offset in the light's axes:
+// +0x160 (x, y, depth) and +0x1f0 (x, y).
 inline std::atomic<uint64_t> eyeFixes{0};
+// Test (2026-12-05): EVR_SHADOW_EYE_FIX_FROM=<XR frame> - the correction only from that frame on, for pictures of the same
+// view before and after it in one Mock run.
+inline const uint64_t shadowEyeFixFrom=[]{char v[24]{};const auto n=GetEnvironmentVariableA("EVR_SHADOW_EYE_FIX_FROM",v,sizeof v);return n&&n<sizeof v?std::strtoull(v,nullptr,10):0ull;}();
 // The camera block the setup reads: to +0x170 (2026-10-18, the setup 0x1674e0 read: +0x15c / +0x160 the cascade
 // parameters, +0x168 a frame number that 0x161e20 compares with each cascade's last redraw, against the shadow object's
 // table +0x4c of periods and phases - cascade 0 every frame, 1 every 2nd, 2 and 3 every 4th). The copy was 0x160 bytes,
@@ -103,14 +118,14 @@ void __fastcall prepare(void* object,const void* parameters){
     // Exactly one original call. 13fa30 consumes this block synchronously and
     // copies the resulting cascade data into its own native object.
     original(object,use?local.data():parameters);
-    if(shared&&shadowEyeFix)try{
+    if(shared&&shadowEyeFix&&liveFrame.frame>=shadowEyeFixFrom)try{
         // the eyes' offset in the blocks' own frame (+0x80: the camera's place)
         const auto ownCamera=read<std::array<float,3>>(reinterpret_cast<uintptr_t>(parameters)+0x80),leftCamera=read<std::array<float,3>>(reinterpret_cast<uintptr_t>(local.data())+0x80);
         const float dx=ownCamera[0]-leftCamera[0],dy=ownCamera[1]-leftCamera[1],dz=ownCamera[2]-leftCamera[2];
         if(!std::isfinite(dx)||!std::isfinite(dy)||!std::isfinite(dz)||std::abs(dx)+std::abs(dy)+std::abs(dz)>1.f)throw std::runtime_error("eyes' offset out of range");
         unsigned cascades=0;const auto base=reinterpret_cast<uintptr_t>(object);
         for(unsigned k=0;k<8;++k){
-            const uintptr_t cascade=base+0x100+0x200*uintptr_t(k);
+            const uintptr_t cascade=base+cascadesAt+0x200*uintptr_t(k);
             if(read<std::array<float,3>>(cascade+0x10)!=leftCamera)break;   // only the cascades that keep the left camera
             if(shadowEyeFix&1)for(unsigned p=0;p<6;++p){
                 auto plane=read<std::array<float,4>>(cascade+0x90+0x10*p);plane[3]+=plane[0]*dx+plane[1]*dy+plane[2]*dz;
@@ -120,6 +135,12 @@ void __fastcall prepare(void* object,const void* parameters){
                 const auto cx=read<std::array<float,4>>(cascade+0x170),cy=read<std::array<float,4>>(cascade+0x180),cz=read<std::array<float,4>>(cascade+0x190);
                 const std::array<float,3> shift{cx[0]*dx+cy[0]*dy+cz[0]*dz,cx[1]*dx+cy[1]*dy+cz[1]*dz,cx[2]*dx+cy[2]*dy+cz[2]*dz};
                 for(const uintptr_t at:{cascade+0x1a0,cascade+0x120}){auto t=read<std::array<float,4>>(at);for(unsigned i=0;i<3;++i)t[i]+=shift[i];*reinterpret_cast<std::array<float,4>*>(at)=t;}
+            }
+            if(shadowEyeFix&(8|16)){
+                const auto r0=read<std::array<float,4>>(cascade+0x1b0),r1=read<std::array<float,4>>(cascade+0x1c0),r2=read<std::array<float,4>>(cascade+0x1d0);
+                const std::array<float,3> light{r0[0]*dx+r1[0]*dy+r2[0]*dz,r0[1]*dx+r1[1]*dy+r2[1]*dz,r0[2]*dx+r1[2]*dy+r2[2]*dz};
+                if(shadowEyeFix&8){auto c=read<std::array<float,4>>(cascade+0x160);for(unsigned i=0;i<3;++i)c[i]-=light[i];*reinterpret_cast<std::array<float,4>*>(cascade+0x160)=c;}
+                if(shadowEyeFix&16){auto c=read<std::array<float,4>>(cascade+0x1f0);c[0]-=light[0];c[1]-=light[1];*reinterpret_cast<std::array<float,4>*>(cascade+0x1f0)=c;}
             }
             ++cascades;
         }

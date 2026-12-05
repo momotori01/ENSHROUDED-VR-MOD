@@ -224,7 +224,7 @@ inline void beforeSubmit(VkQueue queue) noexcept {
         }
         evr::vkCheck(v.vkEndCommandBuffer(dev.cmd),"glyph command end");
         VkSubmitInfo si{VK_STRUCTURE_TYPE_SUBMIT_INFO};si.commandBufferCount=1;si.pCommandBuffers=&dev.cmd;
-        evr::vkCheck(v.vkQueueSubmit(queue,1,&si,dev.fence),"glyph submit");
+        evr::vkCheck(queueLayerAbove::submitInside(v.vkQueueSubmit,dev.device,queue,1,&si,dev.fence),"glyph submit");   // inside the game's submit
         {std::lock_guard<std::mutex> lock(guard);for(const auto& [image,l]:done)for(auto& g:glyphs)if(g.image==image){g.applied=l;g.hasApplied=true;}}
         const auto n=++updates;
         if(n<=40||n%100==0)note("ui_glyph_update","\"pictures\":"+std::to_string(done.size())+",\"family\":"+std::to_string(want&15)+",\"scene\":"+std::to_string((want>>4)&15)+

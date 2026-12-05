@@ -38,13 +38,13 @@ HWND g_rbMode[4],g_rbLockOn,g_rbLockOff,g_tbTilt,g_stTilt,g_coSize,g_coSharp,g_c
 // The stroke's speed (a slider, 5 % a step) and swimming by the arms (2026-10-20; also in the game's start menu).
 // The alternate eyes' own picture and pacing (2026-10-23, include/evr/afw_pacing.hpp).
 HWND g_coAfwPacing,g_coAfwSize,g_coAfwDlss;
-HWND g_tbSwing,g_stSwing,g_rbSwimOn,g_rbSwimOff,g_rbHitStopOn,g_rbHitStopOff,g_rbHudOn,g_rbHudOff,g_rbMenuRefreshOn,g_rbMenuRefreshOff,g_rbDlssK,g_rbDlssGame,g_btRecommend,g_stRecommend;
+HWND g_tbSwing,g_stSwing,g_rbSwimOn,g_rbSwimOff,g_rbHitStopOn,g_rbHitStopOff,g_rbHudOn,g_rbHudOff,g_rbMenuRefreshOn,g_rbMenuRefreshOff,g_rbDlssK,g_rbDlssGame,g_btRecommend,g_stRecommend,g_rbOfxrOn,g_rbOfxrOff;
 // The snap turn and its degrees a step (2026-11-01, include/evr/snap_turn.hpp; also in the game's start menu).
 HWND g_rbSnapOn,g_rbSnapOff,g_tbSnap,g_stSnap;
 // The level catch-up for guests, the host's (2026-11-10, hooks/level_catch_up.hpp; [Online] LevelCatchUp, off unless set).
 HWND g_rbLevelOn,g_rbLevelOff;
 evr::recommend::Machine g_machine;   // the graphics card, read once at the start
-enum {ID_VR=100,ID_FLAT,ID_SIZE,ID_DLSS,ID_SHARP,ID_ZIP,ID_DEFAULTS,ID_EYES,ID_UPDATE,ID_SWING,ID_SWIM_ON,ID_SWIM_OFF,ID_HITSTOP_ON,ID_HITSTOP_OFF,ID_RECOMMEND,ID_HUD_ON,ID_HUD_OFF,ID_AFW_PACING,ID_AFW_SIZE,ID_AFW_DLSS,ID_MODE_MOTION,ID_LOCK_ON,ID_LOCK_OFF,ID_TILT,ID_MODE_FIRST,ID_MODE_THIRD,ID_MODE_DESKTOP,ID_FIT_VIEW,ID_START,ID_MENU_REFRESH_ON,ID_MENU_REFRESH_OFF,ID_SNAP_ON,ID_SNAP_OFF,ID_SNAP_ANGLE,ID_LEVEL_ON,ID_LEVEL_OFF,ID_DLSS_K,ID_DLSS_GAME};
+enum {ID_VR=100,ID_FLAT,ID_SIZE,ID_DLSS,ID_SHARP,ID_ZIP,ID_DEFAULTS,ID_EYES,ID_UPDATE,ID_SWING,ID_SWIM_ON,ID_SWIM_OFF,ID_HITSTOP_ON,ID_HITSTOP_OFF,ID_RECOMMEND,ID_HUD_ON,ID_HUD_OFF,ID_AFW_PACING,ID_AFW_SIZE,ID_AFW_DLSS,ID_MODE_MOTION,ID_LOCK_ON,ID_LOCK_OFF,ID_TILT,ID_MODE_FIRST,ID_MODE_THIRD,ID_MODE_DESKTOP,ID_FIT_VIEW,ID_START,ID_MENU_REFRESH_ON,ID_MENU_REFRESH_OFF,ID_SNAP_ON,ID_SNAP_OFF,ID_SNAP_ANGLE,ID_LEVEL_ON,ID_LEVEL_OFF,ID_DLSS_K,ID_DLSS_GAME,ID_OFXR_ON,ID_OFXR_OFF};
 constexpr UINT WM_APP_ZIP_DONE=WM_APP+1;     // wParam: exit code, lParam: new std::wstring (the zip's path)
 constexpr UINT WM_APP_LATEST=WM_APP+2;       // lParam: new std::wstring (the newest release's version, or "" when it could not be checked)
 constexpr UINT WM_APP_UPDATE_LINE=WM_APP+3;  // lParam: new std::wstring (a line the updater wrote)
@@ -157,9 +157,11 @@ void show(){
     check(g_rbLevelOn,v.levelCatchUp);check(g_rbLevelOff,!v.levelCatchUp);   // in every play mode (the host's game does it)
     SendMessageW(g_tbSnap,TBM_SETPOS,TRUE,v.snapTurnAngle/evr::motion::snapAngleStep);SetWindowTextW(g_stSnap,(std::to_wstring(v.snapTurnAngle)+L"°").c_str());
     check(g_rbSwimOn,v.armSwim);check(g_rbSwimOff,!v.armSwim);check(g_rbHitStopOn,v.hitStop);check(g_rbHitStopOff,!v.hitStop);check(g_rbHudOn,v.uiAutoHide);check(g_rbHudOff,!v.uiAutoHide);check(g_rbMenuRefreshOn,v.menuRefresh);check(g_rbMenuRefreshOff,!v.menuRefresh);check(g_rbDlssK,v.dlssTransformer);check(g_rbDlssGame,!v.dlssTransformer);
-    for(HWND h:{g_coAfwPacing,g_coAfwSize})EnableWindow(h,!g_running&&v.vr&&v.alternateEyes);
+    check(g_rbOfxrOn,v.ofxr);check(g_rbOfxrOff,!v.ofxr);
+    for(HWND h:{g_coAfwPacing,g_coAfwSize})EnableWindow(h,!g_running&&v.vr&&v.alternateEyes&&!v.ofxr);
     SendMessageW(g_coFit,CB_SETCURSEL,size_t(v.fitView),0);
-    for(HWND h:{g_coSize,g_coSharp,g_coFit,g_coEyes,g_rbHudOn,g_rbHudOff,g_rbMenuRefreshOn,g_rbMenuRefreshOff,g_rbDlssK,g_rbDlssGame})EnableWindow(h,!g_running&&v.vr);
+    for(HWND h:{g_coSize,g_coSharp,g_coFit,g_rbHudOn,g_rbHudOff,g_rbMenuRefreshOn,g_rbMenuRefreshOff,g_rbDlssK,g_rbDlssGame,g_rbOfxrOn,g_rbOfxrOff})EnableWindow(h,!g_running&&v.vr);
+    EnableWindow(g_coEyes,!g_running&&v.vr&&!v.ofxr);   // OFXR and the mod's AFW are not used together
     // The motion controllers' rows are off in the gamepad modes; the pad rows only there (FPS and TPS alike).
     for(HWND h:{g_tbSwing,g_rbSwimOn,g_rbSwimOff,g_rbHitStopOn,g_rbHitStopOff,g_rbSnapOn,g_rbSnapOff,g_tbSnap})EnableWindow(h,!g_running&&v.vr&&!pad);
     for(HWND h:{g_rbLockOn,g_rbLockOff})EnableWindow(h,!g_running&&pad);   // FPS too: RT switches to TPS in the game
@@ -395,7 +397,7 @@ void gatherReport(const std::wstring& folder,const std::string& title,size_t new
     std::string ini;if(!readFile(iniPath(),ini))ini=g_ini;   // as it is on disk (the window-less runs have not read it)
     const auto v=read(ini);
     info+="Mod version: "+(trim(version).empty()?std::string("unknown"):trim(version))+"\r\n";
-    info+="Settings: VR="+std::to_string(int(v.vr))+" Sync="+std::to_string(int(v.online))+" RenderScale="+text(v.renderScale)+" Sharpness="+text(v.sharpness)+" AlternateEyes="+std::to_string(int(v.alternateEyes))+" EyeWarp="+std::to_string(v.eyeWarp)+" AfwPacing="+std::to_string(v.afwPacing)+" AfwRenderScale="+text(v.afwRenderScale)+" AfwDlss="+v.afwDlss+" SwingSpeed="+std::to_string(v.swingSpeed)+" ArmSwim="+std::to_string(int(v.armSwim))+" SnapTurn="+std::to_string(int(v.snapTurn))+" SnapTurnAngle="+std::to_string(v.snapTurnAngle)+" LevelCatchUp="+std::to_string(int(v.levelCatchUp))+"\r\n";
+    info+="Settings: VR="+std::to_string(int(v.vr))+" Sync="+std::to_string(int(v.online))+" RenderScale="+text(v.renderScale)+" Sharpness="+text(v.sharpness)+" AlternateEyes="+std::to_string(int(v.alternateEyes))+" EyeWarp="+std::to_string(v.eyeWarp)+" AfwPacing="+std::to_string(v.afwPacing)+" AfwRenderScale="+text(v.afwRenderScale)+" AfwDlss="+v.afwDlss+" SwingSpeed="+std::to_string(v.swingSpeed)+" ArmSwim="+std::to_string(int(v.armSwim))+" SnapTurn="+std::to_string(int(v.snapTurn))+" SnapTurnAngle="+std::to_string(v.snapTurnAngle)+" LevelCatchUp="+std::to_string(int(v.levelCatchUp))+" FrameGeneration="+(v.ofxr?"OFXR":"Off")+"\r\n";
     // (a game that crashed can stay in the process list a while: a program holding its handle - Steam, a launcher)
     info+="Game running: "+std::string(g_gameStopped?"no (it stopped before the 30 seconds ended)":gameRunning()?"yes":"no")+"\r\nLast start: "+trim(last)+"\r\n";
     const wchar_t* windows=L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
@@ -752,6 +754,13 @@ void build(){
     row(L"Sharpening (VR)",L"Makes edges crisper.");g_coSharp=combo(ID_SHARP,kSharp,std::size(kSharp));next(kRowHeight-16);
     row(L"View fit (VR)",L"How each eye's picture is fitted to the headset's view. Auto: fitted only when the mod finds ALVR. Normal: as always. Fit: always fitted - choose it if the view is cross-eyed.\n視野の合わせ方。Auto は ALVR の時だけ合わせる。寄り目になったら Fit");
     g_coFit=combo(ID_FIT_VIEW,kFitView,std::size(kFitView));next(kRowHeight-16);
+    // [Picture] FrameGeneration (2026-12-05): OFXR Bridge, in the package (loader.cpp ofxrEnvironment) - nothing else to run.
+    // Only where the package holds it (pack_release.ps1 -WithOfxr; 0.9.31 went out without it, user: "the shadow fix alone first").
+    if(exists(modPath()+L"\\bin\\ofxr\\XR_APILAYER_XRFrameBridge_diagnostic.dll")){
+    row(L"Frame generation (VR)",L"OFXR: frames made between the game's frames - smoother, costs some GPU time. Turn off SteamVR's motion smoothing for Enshrouded.\nOFXR：ゲームの絵の間に絵を作って足す（なめらか、GPU を少し使う）。SteamVR のモーションスムージングは切に");
+    g_rbOfxrOn=control(part(L"BUTTON",L"OFXR",BS_AUTORADIOBUTTON|WS_TABSTOP|WS_GROUP,kRight,g_y+8,80,22,ID_OFXR_ON));
+    g_rbOfxrOff=control(part(L"BUTTON",L"Off",BS_AUTORADIOBUTTON|WS_TABSTOP,kRight+90,g_y+8,80,22,ID_OFXR_OFF));
+    next(kRowHeight-16);}
     row(L"Frame mode (VR)",L"In testing - do not use.\n試験中。使用しないで。");g_coEyes=combo(ID_EYES,kEyes,std::size(kEyes),330);next(kRowHeight-16);
     row(L"AFW frame pacing (VR)",L"AFW only. Steady half rate: no switching between rates while walking. Also in the game's VR settings.\nAFW の表示間隔（ゲーム内の VR 設定でも変更可）");
     g_coAfwPacing=combo(ID_AFW_PACING,kAfwPacing,std::size(kAfwPacing),330);next(kRowHeight-16);
@@ -842,6 +851,8 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lParam){
             case ID_HUD_ON:store("Picture","UiAutoHide","1");break;case ID_HUD_OFF:store("Picture","UiAutoHide","0");break;
             case ID_MENU_REFRESH_ON:store("Picture","MenuRefresh","1");break;case ID_MENU_REFRESH_OFF:store("Picture","MenuRefresh","0");break;
             case ID_DLSS_K:store("Picture","DlssModel","K");break;case ID_DLSS_GAME:store("Picture","DlssModel","Default");break;
+            case ID_OFXR_ON:store("Picture","FrameGeneration","OFXR");store("Picture","AlternateEyes","0");store("Picture","EyeWarp","0");show();break;
+            case ID_OFXR_OFF:store("Picture","FrameGeneration","Off");show();break;
             case ID_ZIP:startZip();break;
             case ID_RECOMMEND:applyRecommended(hwnd);break;
             case ID_UPDATE:startUpdate();break;

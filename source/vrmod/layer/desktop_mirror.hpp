@@ -106,7 +106,7 @@ inline bool apply(VkQueue queue,const VkPresentInfoKHR* present,VkPresentInfoKHR
         std::vector<VkPipelineStageFlags> stages(replacement.waitSemaphoreCount,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
         VkSubmitInfo s{VK_STRUCTURE_TYPE_SUBMIT_INFO};s.waitSemaphoreCount=replacement.waitSemaphoreCount;s.pWaitSemaphores=replacement.pWaitSemaphores;s.pWaitDstStageMask=stages.data();
         s.commandBufferCount=1;s.pCommandBuffers=&cmd;s.signalSemaphoreCount=1;s.pSignalSemaphores=&slot.done;
-        if(v.vkQueueSubmit(queue,1,&s,slot.fence)!=VK_SUCCESS){state.failed=true;note("desktop_mirror_failed","\"reason\":\"submit\"");return false;}
+        if(queueLayerAbove::submitInside(v.vkQueueSubmit,v.device,queue,1,&s,slot.fence)!=VK_SUCCESS){state.failed=true;note("desktop_mirror_failed","\"reason\":\"submit\"");return false;}   // inside the game's present
         waitOut=slot.done;replacement.waitSemaphoreCount=1;replacement.pWaitSemaphores=&waitOut;
         const auto n=++state.mirrored;
         if(n<=3||n%600==0)note("desktop_mirror","\"mirrored\":"+std::to_string(n)+",\"skipped\":"+std::to_string(state.skipped)+",\"source\":"+handleText(src.image)+

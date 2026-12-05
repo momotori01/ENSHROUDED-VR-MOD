@@ -84,7 +84,7 @@ VKAPI_ATTR void VKAPI_CALL evrDestroyImageView(VkDevice device, VkImageView view
           auto entry = deviceEntry->second.find(view);
           if (entry != deviceEntry->second.end()) { generation = entry->second.generation; deviceEntry->second.erase(entry); }
       } }
-    fn(device, view, allocator);
+    if (fn) fn(device, view, allocator);   // no fn: the device is gone (see evrDestroyImage)
     if (generation) try {
         note("image_view_destroyed", "\"view\":" + handleText(view) + ",\"device\":" + handleText(device) +
             ",\"generation\":" + std::to_string(generation) + ",\"game_rva_stack\":" + stack());
@@ -102,8 +102,11 @@ VKAPI_ATTR void VKAPI_CALL evrDestroyImage(VkDevice device, VkImage image, const
           auto entry = deviceEntry->second.find(image);
           if (entry != deviceEntry->second.end()) { generation = entry->second; deviceEntry->second.erase(entry); }
       } }
-    fn(device, image, allocator);
-    if (dealiased) deviceFn<PFN_vkFreeMemory>(device, "vkFreeMemory")(device, dealiased, nullptr);
+    // No fn: the device has been destroyed and this layer's table of it is gone. 2026-12-05 (headset, OFXR Bridge in the
+    // package): at the game's exit OFXR's own clean-up destroyed an image after that, and the null was called (dump
+    // enshrouded.exe.90752: ExitProcess -> XR_APILAYER_XRFrameBridge -> evrDestroyImage -> 0). Nothing is left to free below.
+    if (fn) fn(device, image, allocator);
+    if (dealiased) if (auto freeMemory = deviceFn<PFN_vkFreeMemory>(device, "vkFreeMemory")) freeMemory(device, dealiased, nullptr);
     if (generation) try {
         note("render_image_destroyed", "\"image\":" + handleText(image) + ",\"device\":" + handleText(device) +
             ",\"generation\":" + std::to_string(generation) + ",\"game_rva_stack\":" + stack());

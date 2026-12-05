@@ -5,7 +5,8 @@ param(
     # the package's manifest). -ReleaseZip: also EnshroudedVR-<Version>.zip in vrmod\release, the asset of the release with the
     # tag EnshroudedVR-<Version> (user, 2026-10-19: release files go into the work folder, not onto the desktop).
     [ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')][string]$Repository='momotori01/ENSHROUDED-VR-MOD',
-    [switch]$ReleaseZip
+    [switch]$ReleaseZip,
+    [switch]$WithOfxr         # also OFXR Bridge's frame generation (third_party/ofxr-bridge; 2026-12-05, not in 0.9.31)
 )
 # The package for other players (user, 2026-10-14: "distributed by git", "works by dropping all its contents into
 # the game's folder", "VR is off by default and switched on in the exe").
@@ -34,6 +35,17 @@ Copy-Item -LiteralPath "$mod/dist/Enshrouded VR setting.exe" -Destination $packa
 Copy-Item -LiteralPath $hook -Destination "$evr/bin/evr_hooks.dll"
 Copy-Item -LiteralPath $layer -Destination "$evr/bin/evr_diagnostic.dll"      # the hook library looks for it by this name
 Copy-Item -LiteralPath "$release/openxr_loader.dll" -Destination "$evr/bin"
+# OFXR Bridge's frame generation (third_party/ofxr-bridge/SOURCE.txt), loaded into the game by the loader only with
+# [Picture] FrameGeneration=OFXR (loader/loader.cpp ofxrEnvironment): its two layers, the mod's manifests and settings.
+# Only with -WithOfxr (2026-12-05: 0.9.31 went out without it - flicker and the SteamVR dashboard freezing with it on the
+# headset; the settings exe shows its row only where the package holds it).
+if($WithOfxr){
+$ofxr=Join-Path $mod 'third_party/ofxr-bridge'
+foreach($d in @("$evr/bin/ofxr","$evr/licenses/OFXR-Bridge")){New-Item -ItemType Directory -Path $d | Out-Null}
+foreach($f in @('XR_APILAYER_XRFrameBridge_diagnostic.dll','OFXR_vulkan_queue_layer.dll','ofxr_openxr_layer.json','ofxr_vulkan_layer.json','ofxr_bridge.ini')){Copy-Item -LiteralPath (Join-Path $ofxr $f) -Destination "$evr/bin/ofxr"}
+Copy-Item -Path (Join-Path $ofxr 'licenses/*') -Destination "$evr/licenses/OFXR-Bridge"
+Copy-Item -LiteralPath (Join-Path $ofxr 'SOURCE.txt') -Destination "$evr/licenses/OFXR-Bridge"
+}
 # The layer's manifest names its library beside itself.
 $manifest=Get-Content -LiteralPath "$release/evr_layer.json" -Raw | ConvertFrom-Json
 $manifest.layer.library_path='.\evr_diagnostic.dll';$manifest.layer.description='Enshrouded VR MOD'

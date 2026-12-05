@@ -74,13 +74,13 @@ VKAPI_ATTR VkResult VKAPI_CALL evrResetCommandPool(VkDevice device,VkCommandPool
 VKAPI_ATTR void VKAPI_CALL evrDestroyCommandPool(VkDevice device,VkCommandPool pool,const VkAllocationCallbacks* alloc)
 {
     auto fn=deviceFn<PFN_vkDestroyCommandPool>(device,"vkDestroyCommandPool");
-    {std::lock_guard<std::mutex> lock(mutex);resetNativePoolLocked(device,pool,true);}fn(device,pool,alloc);
+    {std::lock_guard<std::mutex> lock(mutex);resetNativePoolLocked(device,pool,true);}if(fn)fn(device,pool,alloc);   // no fn: the device is gone (evrDestroyImage)
 }
 VKAPI_ATTR void VKAPI_CALL evrFreeCommandBuffers(VkDevice device,VkCommandPool pool,uint32_t count,const VkCommandBuffer* commands)
 {
     auto fn=deviceFn<PFN_vkFreeCommandBuffers>(device,"vkFreeCommandBuffers");
     {std::lock_guard<std::mutex> lock(mutex);for(uint32_t n=0;n<count;++n){resetNativeCommandLocked(commands[n]);commandIdentities.erase(commands[n]);}}
-    fn(device,pool,count,commands);
+    if(fn)fn(device,pool,count,commands);
 }
 template<class Barrier> void recordNativeBarrier(VkCommandBuffer cmd,const Barrier &b)
 {

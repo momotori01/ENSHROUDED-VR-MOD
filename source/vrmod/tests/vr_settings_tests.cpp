@@ -38,6 +38,10 @@ int main(){try{unsigned n=0;auto ck=[&](bool b,int line=__builtin_LINE()){++n;if
  ck(read(ini).uiAutoHide&&!read(set(ini,"Picture","UiAutoHide","0")).uiAutoHide&&read(set(ini,"Picture","UiAutoHide","1")).uiAutoHide&&read(set(ini,"Picture","UiAutoHide","x")).uiAutoHide);
  // [Picture] DlssModel (2026-11-18): the transformer model (K) unless set to Default
  ck(read(ini).dlssTransformer&&read(set(ini,"Picture","DlssModel","K")).dlssTransformer&&!read(set(ini,"Picture","DlssModel","Default")).dlssTransformer&&!read(set(ini,"Picture","DlssModel","default")).dlssTransformer);
+ // [Picture] FrameGeneration (2026-12-05): OFXR Bridge off unless set to OFXR; with it the mod's AFW is off at a start.
+ ck(!read(ini).ofxr&&read(set(ini,"Picture","FrameGeneration","OFXR")).ofxr&&read(set(ini,"Picture","FrameGeneration","ofxr")).ofxr&&!read(set(ini,"Picture","FrameGeneration","Off")).ofxr&&!read(set(ini,"Picture","FrameGeneration","x")).ofxr);
+ {auto both=set(set(set(ini,"Picture","FrameGeneration","OFXR"),"Picture","AlternateEyes","1"),"Picture","EyeWarp","2");
+  ck(read(both).alternateEyes&&!forStart(read(both)).alternateEyes&&forStart(read(both)).eyeWarp==0&&forStart(read(both)).ofxr);}
  // [Picture] MenuRefresh (2026-10-27): off unless set to 1
  ck(!read(ini).menuRefresh&&read(set(ini,"Picture","MenuRefresh","1")).menuRefresh&&!read(set(ini,"Picture","MenuRefresh","0")).menuRefresh);
  // The alternate eyes' own picture and pacing (2026-10-23): unset = the usual picture, pacing 0; only with AlternateEyes=1.
