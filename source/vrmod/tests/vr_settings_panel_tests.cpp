@@ -59,17 +59,25 @@ int main(){try{unsigned n=0;auto ck=[&](bool b,int line=__builtin_LINE()){++n;if
    ck(!evr::settings::read(store(w,Body{})).snapTurn&&evr::settings::read(store(w,Body{})).snapTurnAngle==30);
    ck(testPresses("10:settings,20:snap_on,30:snap_slider=45").size()==3&&testPresses("10:settings,20:snap_on,30:snap_slider=45")[2].value==45);
    const auto q=testPresses("10:snap_slider=60;20:snap_on");ck(q.size()==2&&q[0].hit==Hit::SnapSlider&&q[0].value==60&&q[1].hit==Hit::SnapOn);}
+  // OFXR's frame generation (2026-12-05): its two pills in the pacing's row when OFXR is in the game, the pacing's then gone
+  ck(hitAt(1000,rowY(6)+26,true,true)==Hit::OfxrOn&&hitAt(1100,rowY(6)+26,true,true)==Hit::OfxrOff&&hitAt(800,rowY(6)+26,true,true)==Hit::None&&hitAt(1000,rowY(6)+26,false,true)==Hit::None);
+  ck(hitAt(1000,rowY(6)+26,true)==Hit::PacingHalf&&hitNamed("ofxr_off")==Hit::OfxrOff&&hitNamed("ofxr_on")==Hit::OfxrOn&&int(Hit::OfxrOff)<32&&pacingOf(Hit::OfxrOn)==-1&&!isSlider(Hit::OfxrOff));
+  {const Body b{};const auto a=apply(b,Hit::OfxrOff);ck(a.realCrouch==b.realCrouch&&a.snapTurn==b.snapTurn&&a.hitStop==b.hitStop);}
+  ck(testPresses("10:settings,20:ofxr_off,30:ofxr_on").size()==3&&testPresses("10:settings,20:ofxr_off")[1].hit==Hit::OfxrOff);
   ck(settingsButton.y1-settingsButton.y0<buttonHeight&&settingsButton.x1-settingsButton.x0<bugButton.x1-bugButton.x0);   // only the bug report's button stands out
-  {const auto all=boxes(true);for(size_t i=0;i<all.size();++i)for(size_t j=i+1;j<all.size();++j){const auto& a=all[i];const auto& b=all[j];ck(a.x1<=b.x0||b.x1<=a.x0||a.y1<=b.y0||b.y1<=a.y0);}}   // no two overlap
-  for(const auto& b:boxes(true))ck(b.y1<=noteTop);
-  ck(noteTop+60<=height);
-  for(const auto& b:boxes(true))ck(b.x0>=0&&b.y0>=0&&b.x1<=width&&b.y1<=height&&b.x0<b.x1&&b.y0<b.y1);}
+  for(const bool ofxr:{false,true}){
+   {const auto all=boxes(true,ofxr);for(size_t i=0;i<all.size();++i)for(size_t j=i+1;j<all.size();++j){const auto& a=all[i];const auto& b=all[j];ck(a.x1<=b.x0||b.x1<=a.x0||a.y1<=b.y0||b.y1<=a.y0);}}   // no two overlap
+   for(const auto& b:boxes(true,ofxr))ck(b.y1<=noteTop);
+   for(const auto& b:boxes(true,ofxr))ck(b.x0>=0&&b.y0>=0&&b.x1<=width&&b.y1<=height&&b.x0<b.x1&&b.y0<b.y1);}
+  ck(boxes(true,true).size()+1==boxes(true,false).size());
+  ck(noteTop+60<=height);}
  // Every language of the bug report's button has its own texts (2026-10-19), each with the depth's one number.
  for(const char* l:{"japanese","german","french","spanish","latam","italian","polish","brazilian","portuguese","russian","ukrainian","schinese","tchinese","koreana","turkish","english","klingon"}){
   const auto x=texts(l);ck(x.button&&x.crouch&&x.on&&x.off&&x.drop&&x.note&&x.unsaved&&x.swing&&x.swim&&x.hitStop&&std::wcschr(x.hitStop,L'\n')&&x.recommend&&x.recommendSet&&x.recommendDone&&std::wcschr(x.recommend,L'\n')&&x.pacing&&std::wcschr(x.pacing,L'\n')&&x.pacingMax&&x.pacingHalf&&x.pacingFill&&x.pacingNext&&std::wcschr(x.crouch,L'\n')&&std::wcschr(x.swing,L'\n')&&std::wcschr(x.swim,L'\n'));
   wchar_t b[256]{};ck(std::swprintf(b,256,x.drop,42)>0&&std::wcsstr(b,L"42")!=nullptr);
   wchar_t c[256]{};ck(std::swprintf(c,256,x.swing,135)>0&&std::wcsstr(c,L"135")!=nullptr&&std::wcschr(c,L'%')!=nullptr);
   wchar_t d[256]{};ck(x.snap&&std::wcschr(x.snap,L'\n')&&std::swprintf(d,256,x.snap,45)>0&&std::wcsstr(d,L"45")!=nullptr&&std::wcschr(d,L'%')==nullptr);
+  ck(x.ofxr&&std::wcschr(x.ofxr,L'\n')&&std::wcsstr(x.ofxr,L"OFXR")!=nullptr&&std::wcschr(x.ofxr,L'%')==nullptr);
   if(std::string(l)!="english"&&std::string(l)!="klingon")ck(std::wcscmp(x.button,texts("english").button)!=0);}
  ck(hitNamed("borrow_fog")==Hit::None);   // the borrowing's switches are gone (2026-10-18 12:40)
  // The Mock's presses (the slider with its value).

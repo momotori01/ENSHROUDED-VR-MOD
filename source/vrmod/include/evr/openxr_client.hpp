@@ -13,6 +13,7 @@
 #include <evr/process_exit.hpp>
 #include <evr/afw_pacing.hpp>
 #include <evr/vulkan.hpp>
+#include <evr/ofxr_control.hpp>
 #include <functional>
 #include <openxr/openxr_platform.h>
 #include <thread>
@@ -990,6 +991,13 @@ class OpenXrClient : private OpenXrDispatch
                 {
                     state = s.state;
                     log.event("session_state", "\"state\":" + std::to_string(state));
+                    // OFXR's frame generation paused while the dashboard is over the game (include/evr/ofxr_control.hpp)
+                    if (evr::ofxr::available() && evr::ofxr::unfocused.load() != (state == XR_SESSION_STATE_VISIBLE))
+                    {
+                        evr::ofxr::unfocused = state == XR_SESSION_STATE_VISIBLE;
+                        const bool paused = evr::ofxr::apply();
+                        log.event("ofxr_pause", "\"by\":\"session_state\",\"state\":" + std::to_string(state) + ",\"paused\":" + (paused ? "true" : "false"));
+                    }
                     if (state == XR_SESSION_STATE_READY && !running)
                     {
                         XrSessionBeginInfo b{XR_TYPE_SESSION_BEGIN_INFO};

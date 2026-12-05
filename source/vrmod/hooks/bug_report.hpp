@@ -64,6 +64,10 @@ inline std::atomic<bool> recommendAsked{false};
 // chosen in a session not started with it (it waits for the next start; the note says so).
 inline std::atomic<int> afwPacing{0};inline bool afwOn=false;inline std::atomic<bool> pacingWaits{false};
 using PacingFn=int(*)(int);inline PacingFn setAfwPacing=nullptr;
+// OFXR Bridge's frame generation (2026-12-05; the layer's evrOfxrState / evrSetOfxrOff, include/evr/ofxr_control.hpp): its
+// row in the pacing's place when the package's OFXR is in this game, and the player's Off (this session only).
+using OfxrStateFn=int(*)();inline OfxrStateFn ofxrState=nullptr;inline PacingFn setOfxrOff=nullptr;
+inline std::atomic<bool> ofxrRow{false},ofxrOffShown{false};
 inline evr::vrpanel::Texts panelTexts;inline std::wstring settingsIni;inline std::vector<evr::vrpanel::TestPress> testPresses;inline size_t nextTestPress=0;
 static_assert(panelW==uint32_t(evr::vrpanel::width)&&panelH==uint32_t(evr::vrpanel::height)&&buttonW==uint32_t(evr::vrpanel::bugButton.x1)&&buttonH==uint32_t(evr::vrpanel::buttonHeight));
 inline std::vector<uint8_t> panel,line;
@@ -135,7 +139,8 @@ inline uint64_t look(int kind){
     return uint64_t(kind&3)|uint64_t(hoverHit.load()&15)<<2|uint64_t(settingsOpen.load()?1:0)<<6|uint64_t(controllerUiFixture::roomSneakOn.load()?1:0)<<7|uint64_t(controllerUiFixture::crouchDrop.load()&255)<<8|
         uint64_t(sliderHeld.load()&15)<<16|uint64_t(noticeOn()?1:0)<<21|uint64_t(controllerUiFixture::swingPercent.load()&255)<<22|uint64_t(controllerUiFixture::armSwimOn.load()?1:0)<<30|uint64_t(controllerUiFixture::hitStopOn.load()?1:0)<<31|uint64_t(recommendAsked.load()?1:0)<<32|
         uint64_t(afwPacing.load()&3)<<33|uint64_t(pacingWaits.load()?1:0)<<35|uint64_t((hoverHit.load()>>4)&1)<<36|uint64_t((sliderHeld.load()>>4)&1)<<37|
-        uint64_t(controllerUiFixture::snapTurnOn.load()?1:0)<<38|uint64_t(controllerUiFixture::snapTurnDegrees.load()&127)<<39;
+        uint64_t(controllerUiFixture::snapTurnOn.load()?1:0)<<38|uint64_t(controllerUiFixture::snapTurnDegrees.load()&127)<<39|
+        uint64_t(ofxrRow.load()?1:0)<<46|uint64_t(ofxrOffShown.load()?1:0)<<47;
 }
 // The VR settings' values now.
 inline evr::vrpanel::Body currentBody(){
@@ -183,7 +188,8 @@ inline void drawPanel(int kind){
         label(3,panelTexts.swim,false);pill(swimOn,panelTexts.on,body.armSwim);pill(swimOff,panelTexts.off,!body.armSwim);
         label(4,panelTexts.hitStop,false);pill(hitStopOn,panelTexts.on,body.hitStop);pill(hitStopOff,panelTexts.off,!body.hitStop);
         label(5,panelTexts.recommend,false);pill(recommendButton,recommendAsked.load()?panelTexts.recommendDone:panelTexts.recommendSet,recommendAsked.load());
-        {const int pacing=afwPacing.load();label(6,panelTexts.pacing,!afwOn);
+        if(ofxrRow.load()){const bool off=ofxrOffShown.load();label(6,panelTexts.ofxr,off);pill(ofxrOn,panelTexts.on,!off);pill(ofxrOff,panelTexts.off,off);}
+        else{const int pacing=afwPacing.load();label(6,panelTexts.pacing,!afwOn);
          pill(pacingMax,panelTexts.pacingMax,pacing==0);pill(pacingHalf,panelTexts.pacingHalf,pacing==1);pill(pacingFill,panelTexts.pacingFill,pacing==2);}
         {wchar_t snap[256]{};std::swprintf(snap,256,panelTexts.snap,evr::motion::clampSnapAngle(body.snapAngle));   // the snap turn (2026-11-01)
          label(7,snap,!body.snapTurn);slider(snapSlider,snapX(body.snapAngle),body.snapTurn);pill(snapOn,panelTexts.on,body.snapTurn);pill(snapOff,panelTexts.off,!body.snapTurn);}
@@ -203,7 +209,7 @@ inline bool buttonAt(float u,float v,uint8_t screen){
     const bool shown=screen==2&&(p==int(Phase::Idle)||p==int(Phase::Armed)||p==int(Phase::Done))&&overlayShown&&overlayShown();
     // the panel's own pixels (it is drawn at the UI's pixel size: 1920 x 1080 of the UI image)
     const int x=int(std::floor((u-panelU0)*1920.f));
-    const auto hit=shown?evr::vrpanel::hitAt(x,int(std::floor((v-panelV0)*1080.f)),settingsOpen.load()):Hit::None;
+    const auto hit=shown?evr::vrpanel::hitAt(x,int(std::floor((v-panelV0)*1080.f)),settingsOpen.load(),ofxrRow.load()):Hit::None;
     hoverHit=int(hit);hoverX=x;return hit!=Hit::None;
 }
 // The VR settings' values into the settings file (read again first: only their own lines change).
@@ -252,6 +258,13 @@ inline void pressHit(Hit hit,const char* by,int testValue=-1){
         logFile->event("vr_settings_recommended","\"by\":\""+std::string(by)+"\",\"saved\":"+(saved?"true":"false")+(saved?std::string():",\"why\":"+jsonString(why))+",\"gpu\":"+jsonString(machine.gpu)+
             ",\"vendor\":"+std::to_string(machine.vendor)+",\"video_memory_mb\":"+std::to_string(machine.videoMemory/(1024ull*1024ull))+",\"tier\":"+jsonString(r.tier)+
             ",\"render_scale\":"+jsonString(r.renderScale)+",\"dlss\":"+jsonString(r.dlss)+",\"gi\":"+jsonString(r.giQuality)+",\"ini_changed\":["+list+"],\"game_settings\":\"at the next start\",\"frame\":"+std::to_string(liveFrame.frame));
+        return;}
+    // OFXR's frame generation: paused or run again at once (the layer), for this session only (the settings program's
+    // Frame generation is the lasting choice).
+    if(hit==Hit::OfxrOn||hit==Hit::OfxrOff){
+        const bool off=hit==Hit::OfxrOff;const int r=ofxrRow.load()&&setOfxrOff?setOfxrOff(off?1:0):-1;
+        if(r==0)ofxrOffShown=off;
+        logFile->event("vr_settings_ofxr","\"by\":\""+std::string(by)+"\",\"off\":"+(off?"true":"false")+",\"taken\":"+(r==0?"true":"false")+",\"frame\":"+std::to_string(liveFrame.frame));
         return;}
     // The alternate eyes' pacing: live at once (the layer), and into [Picture] AfwPacing for the next start.
     if(const int pacing=evr::vrpanel::pacingOf(hit);pacing>=0){
@@ -308,6 +321,8 @@ inline void install(){
      int shown=0;if(const auto now=reinterpret_cast<int(*)()>(GetProcAddress(layer,"evrAfwPacing"));now&&afwOn)shown=now()&3;
      else if(!settingsIni.empty()){std::string text;std::ifstream in(std::filesystem::path(settingsIni),std::ios::binary);if(in){text.assign(std::istreambuf_iterator<char>(in),{});shown=evr::settings::read(text).afwPacing;}}
      afwPacing=shown;}
+    ofxrState=reinterpret_cast<OfxrStateFn>(GetProcAddress(layer,"evrOfxrState"));setOfxrOff=reinterpret_cast<PacingFn>(GetProcAddress(layer,"evrSetOfxrOff"));
+    if(ofxrState){const int s=ofxrState();ofxrRow=s>=0;ofxrOffShown=s>=0&&(s&1);}
     menuPointer::overlayButtonAt=&buttonAt;menuPointer::overlayButtonPress=&press;menuPointer::overlayButtonDrag=&drag;menuPointer::overlayButtonRelease=&release;installed=true;
     logFile->event("bug_report_enabled","\"language\":"+jsonString(language)+",\"window_ms\":"+std::to_string(evr::bugreport::windowMs)+",\"pairs\":"+std::to_string(evr::bugreport::plannedPairs())+
         ",\"captures\":"+std::string(requestCapture?"true":"false")+",\"vr_settings\":true,\"settings_file\":"+(settingsIni.empty()?std::string("null"):jsonString(narrowOf(settingsIni)))+

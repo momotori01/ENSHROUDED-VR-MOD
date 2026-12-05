@@ -137,6 +137,17 @@ extern "C" __declspec(dllexport) int evrSetAfwPacing(int pacing) noexcept {
     afw::pacing=pacing;note("afw_pacing_set","\"pacing\":"+std::to_string(pacing));return 0;
 }
 extern "C" __declspec(dllexport) int evrAfwPacing() noexcept {return afw::pacing.load()|(afwFillPrepared.load()?4:0);}
+// OFXR Bridge's frame generation (the package's copy, include/evr/ofxr_control.hpp), from the game's VR settings: -1 not in
+// this game; else bit 0 the player's Off (this session), bit 1 paused now (that, or the dashboard over the game).
+extern "C" __declspec(dllexport) int evrOfxrState() noexcept {
+    if(!evr::ofxr::available())return -1;
+    const bool off=evr::ofxr::userOff.load();return (off?1:0)|((off||evr::ofxr::unfocused.load())?2:0);
+}
+extern "C" __declspec(dllexport) int evrSetOfxrOff(int off) noexcept {
+    if(!evr::ofxr::available())return -1;
+    evr::ofxr::userOff=off!=0;const bool paused=evr::ofxr::apply();
+    note("ofxr_pause","\"by\":\"vr_settings\",\"off\":"+std::string(off?"true":"false")+",\"paused\":"+(paused?"true":"false"));return 0;
+}
 // The menu pointer (hooks/menu_pointer.hpp): where the hand's ray meets the UI image, as parts of its width and of its
 // height from the top left, and what to show (0 nothing, 1 the dot, 2 the dot of a held button). The dot is drawn for
 // a quarter of a second after the last call.

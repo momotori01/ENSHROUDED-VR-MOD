@@ -757,7 +757,7 @@ void build(){
     // [Picture] FrameGeneration (2026-12-05): OFXR Bridge, in the package (loader.cpp ofxrEnvironment) - nothing else to run.
     // Only where the package holds it (pack_release.ps1 -WithOfxr; 0.9.31 went out without it, user: "the shadow fix alone first").
     if(exists(modPath()+L"\\bin\\ofxr\\XR_APILAYER_XRFrameBridge_diagnostic.dll")){
-    row(L"Frame generation (VR)",L"OFXR: frames made between the game's frames - smoother, costs some GPU time. Turn off SteamVR's motion smoothing for Enshrouded.\nOFXR：ゲームの絵の間に絵を作って足す（なめらか、GPU を少し使う）。SteamVR のモーションスムージングは切に");
+    row(L"Frame generation (VR)",L"A test. OFXR: frames made between the game's frames. Turn off other smoothing (SteamVR motion smoothing, VD SSW, Meta ASW).\nテスト機能。OFXR：絵の間に絵を作る。使う時は他のスムージング（SteamVR・VD の SSW など）を切に");
     g_rbOfxrOn=control(part(L"BUTTON",L"OFXR",BS_AUTORADIOBUTTON|WS_TABSTOP|WS_GROUP,kRight,g_y+8,80,22,ID_OFXR_ON));
     g_rbOfxrOff=control(part(L"BUTTON",L"Off",BS_AUTORADIOBUTTON|WS_TABSTOP,kRight+90,g_y+8,80,22,ID_OFXR_OFF));
     next(kRowHeight-16);}

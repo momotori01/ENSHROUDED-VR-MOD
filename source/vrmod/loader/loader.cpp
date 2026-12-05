@@ -200,9 +200,16 @@ void ofxrEnvironment(){
         if(theirs){say("OFXR: on - the player's own OFXR Bridge is armed by its tray; that one is used, with its settings");return;}
         for(const wchar_t* file:{L"XR_APILAYER_XRFrameBridge_diagnostic.dll",L"OFXR_vulkan_queue_layer.dll",L"ofxr_openxr_layer.json",L"ofxr_vulkan_layer.json",L"ofxr_bridge.ini"})
             if(!exists(dir+L"\\"+file)){say("OFXR: on, but "+narrow(file)+" is missing in EnshroudedVR\\bin\\ofxr (extract the whole package again) - without it");return;}
+        // Its control (2026-12-05; include/evr/ofxr_control.hpp): the package's ofxr_bridge.ini names control_event
+        // Local\OFXRBridgeArmStop-1203620; OFXR runs only while that event is there and unset, and pauses while
+        // Local\OFXRBridgePause-1203620 is set (the game's VR settings, the dashboard). Both held for the game's life.
+        static const HANDLE arm=CreateEventW(nullptr,TRUE,FALSE,L"Local\\OFXRBridgeArmStop-1203620");
+        static const HANDLE pause=CreateEventW(nullptr,TRUE,FALSE,L"Local\\OFXRBridgePause-1203620");
+        if(!arm||!pause){say("OFXR: its control could not be made (error "+std::to_string(GetLastError())+") - OFXR keeps itself off in this game");return;}
+        ResetEvent(arm);ResetEvent(pause);setEnvironment(L"EVR_OFXR_PAUSE",L"Local\\OFXRBridgePause-1203620");
         setEnvironment(L"XR_API_LAYER_PATH",dir);setEnvironment(L"XR_ENABLE_API_LAYERS",L"XR_APILAYER_XRFrameBridge_diagnostic");
         setEnvironment(L"VK_LAYER_PATH",g.paths.bin+L";"+dir);setEnvironment(L"VK_INSTANCE_LAYERS",L"VK_LAYER_OFXR_queue_serialize;VK_LAYER_EVR_diagnostic");
-        say("OFXR: on - the package's copy (EnshroudedVR\\bin\\ofxr) in this game");
+        say("OFXR: on - the package's copy (EnshroudedVR\\bin\\ofxr) in this game; paused from the game's VR settings and while the dashboard is open");
     }else if(theirs&&!evr::settings::get(g.iniText,"Picture","FrameGeneration").empty()){
         // Kept out only when the player chose Off in the settings: without the line (0.9.31 went out without the package's
         // copy or its row in the exe) a player's own OFXR is left as it was before.

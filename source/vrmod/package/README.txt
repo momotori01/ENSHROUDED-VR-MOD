@@ -45,6 +45,15 @@ VR ON / OFF
   other eye shows the picture it had. It gives more frames a second; things that move
   can look a little doubled. It is a test - switch back to "Both eyes every frame" if it
   does not suit you.
+- "Frame generation (VR)": a test, off by default. "OFXR" makes frames between the game's frames
+  with OFXR Bridge (included; it is loaded into Enshrouded only - nothing is installed on the PC and
+  there is nothing else to start). It helps only when the game holds well over half your headset's
+  refresh rate without it (for example over 45 fps at 90 Hz); below that the picture flickers or
+  moves less smoothly than without it, and it takes more video memory. While you use it, turn off
+  other frame smoothing: SteamVR's motion smoothing for Enshrouded, Virtual Desktop's SSW, Meta's
+  ASW. In the game, the start menu's "VR settings" switch it off and on for that session, and it
+  pauses while SteamVR's dashboard is open. If you run OFXR Bridge's own tray, that one is used
+  instead. "Frame mode" is not used together with it.
 - "Snap turn (VR)": off by default. On: each push of the right stick to the side turns
   you at once by a set angle, instead of turning smoothly. "Snap turn angle (VR)" sets
   the angle (10 to 90 degrees, 30 by default). Both can also be changed in the game:
@@ -101,8 +110,9 @@ Delete dinput8.dll, "Enshrouded VR setting.exe" and the EnshroudedVR folder.
 (If VR was on last, start the game once with VR off before, so your anti-aliasing, HDR
 and vertical sync settings come back.)
 
-Third-party parts: OpenXR loader (Apache-2.0), MinHook (BSD-2-Clause) - see
-EnshroudedVR\licenses.
+Third-party parts: OpenXR loader (Apache-2.0), MinHook (BSD-2-Clause), OFXR Bridge 0.2.14.3
+(LGPL-3.0 / GPL-3.0-or-later, unchanged; source at https://github.com/djules75/OFXR-Bridge/tree/0.2.14.3)
+- see EnshroudedVR\licenses.
 
 
 日本語
@@ -146,6 +156,14 @@ VR の入・切
 - 「Frame mode (VR)」の「One eye a frame」は、左右の目を 1 コマずつ交互に描き、描かない
   方の目は前の絵を見せます。1 秒あたりのコマ数が増えます。動く物は少し二重に見える事が
   あります。試験中の機能です。合わなければ「Both eyes every frame」に戻してください。
+- 「Frame generation (VR)」：テスト機能、既定は切。「OFXR」にすると、同梱の OFXR Bridge がゲームの絵の
+  間に絵を作って足します（Enshrouded の中だけで読み込み、PC には何も登録せず、ほかに起動する物も
+  ありません）。効くのは、OFXR なしでヘッドセットのリフレッシュの半分を余裕を持って超える時だけです
+  （例：90 Hz なら 45 fps より上）。届かないと絵がちらついたり、切の時よりなめらかでなくなったりし、
+  ビデオメモリも多く使います。使う間は、ほかのフレームのスムージングを切ってください（SteamVR の
+  Enshrouded のモーションスムージング、Virtual Desktop の SSW、Meta の ASW）。ゲームのスタートメニューの
+  「VR設定」で、その回だけ切・入できます。SteamVR のダッシュボードを開いている間は止まります。
+  OFXR Bridge のトレイを自分で起動している時はそちらを使います。「Frame mode」とは一緒に使いません。
 - 「Snap turn (VR)」：既定は切。入にすると、右スティックを横に倒すたびに決まった角度だけ
   一瞬で回ります（なめらかに回る代わり）。角度は「Snap turn angle (VR)」で 10〜90°
   （既定 30°）。どちらもゲームのスタートメニューの「VR設定」でも変えられます。
