@@ -1109,8 +1109,13 @@ VKAPI_ATTR VkResult VKAPI_CALL evrCreateImage(VkDevice d, const VkImageCreateInf
         info->mipLevels == 1 && info->arrayLayers == 1 && info->samples == VK_SAMPLE_COUNT_1_BIT &&
         (info->format == VK_FORMAT_R8G8B8A8_UNORM || info->format == VK_FORMAT_R8G8B8A8_SRGB) && (info->usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)) {
         bool eyeSized = false, external = false;
-        for (int e = 0; e < 2; ++e) { const auto w = ::evr::eyeExtents.width[e].load(), h = ::evr::eyeExtents.height[e].load();
-            if (w && h && info->extent.width == w && info->extent.height == h) eyeSized = true; }
+        // the swapchain's size, or the eyes' drawn size when the canted frustum or the fov crop made it smaller (2026-12-06,
+        // a player's log: eye targets of 2150 x 2236, usage 28, swapchains of 2458 x 2611 - only the drawn size matched)
+        for (int e = 0; e < 2; ++e) {
+            const auto w = ::evr::eyeExtents.width[e].load(), h = ::evr::eyeExtents.height[e].load();
+            const auto rw = ::evr::eyeExtents.renderWidth[e].load(), rh = ::evr::eyeExtents.renderHeight[e].load();
+            if ((w && h && info->extent.width == w && info->extent.height == h) ||
+                (rw && rh && info->extent.width == rw && info->extent.height == rh)) eyeSized = true; }
         for (auto next = reinterpret_cast<const VkBaseInStructure *>(info->pNext); next; next = next->pNext)
             if (next->sType == VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO) external = true;
         if (eyeSized && !external) {

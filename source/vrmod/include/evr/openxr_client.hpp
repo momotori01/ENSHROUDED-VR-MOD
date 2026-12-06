@@ -82,7 +82,12 @@ struct UiQuadPlacement {
 // The eye swapchains' size and the swapchain creation in progress, for the Vulkan layer's image creation
 // (layer/diagnostic_layer.cpp evrCreateImage: the game's eye targets of that size get the transfer usages the copy into
 // the swapchain needs; images the runtime makes inside xrCreateSwapchain are left as they are).
-struct EyeExtents {std::atomic<uint32_t> width[2]{},height[2]{};};
+// renderWidth / renderHeight (2026-12-06, a player's log 20261205-173555: Quest through SteamVR, "only flat"): the eyes'
+// drawn size, smaller than the swapchain's when the canted frustum (decideCant) or the fov crop applies - 2150 x 2236
+// against 2458 x 2611 there. The game makes its eye targets at the drawn size; that player's game made them without the
+// transfer usages (usage 28), the swapchain-sized rule missed them and the first pair stopped VR ("stereo transfer missing
+// image usage"). The layer takes either size.
+struct EyeExtents {std::atomic<uint32_t> width[2]{},height[2]{},renderWidth[2]{},renderHeight[2]{};};
 inline EyeExtents eyeExtents;
 inline thread_local bool creatingXrSwapchain=false;
 struct CreatingXrSwapchain {CreatingXrSwapchain(){creatingXrSwapchain=true;}~CreatingXrSwapchain(){creatingXrSwapchain=false;}};
@@ -369,6 +374,7 @@ class OpenXrClient : private OpenXrDispatch
         {
             cant.fullWidth[eye] = targets[eye].width; cant.fullHeight[eye] = targets[eye].height;
             targets[eye].width = width; targets[eye].height = height;
+            eyeExtents.renderWidth[eye] = width; eyeExtents.renderHeight[eye] = height;   // the game's eye targets: this size
         }
         detail << ",\"extent\":[" << width << ',' << height << "],\"pixel_saving\":"
                << 1.0 - double(width) * height / (double(cant.fullWidth[0]) * cant.fullHeight[0]);
@@ -474,6 +480,7 @@ class OpenXrClient : private OpenXrDispatch
                 crop.fullWidth[eye] = targets[eye].width; crop.fullHeight[eye] = targets[eye].height;
                 crop.rect[eye] = rects[eye]; crop.full[eye] = fovcrop::fromFov(views[eye].fov);
                 targets[eye].width = w[eye]; targets[eye].height = h[eye];
+                eyeExtents.renderWidth[eye] = w[eye]; eyeExtents.renderHeight[eye] = h[eye];
             }
         crop.active = apply;
         log.event("fov_crop", detail.str());
@@ -887,7 +894,7 @@ class OpenXrClient : private OpenXrDispatch
             sc.height = t.height;
             sc.faceCount = sc.arraySize = sc.mipCount = 1;
             {const CreatingXrSwapchain creating;xrCheck(xrCreateSwapchain(session, &sc, &t.handle), "xrCreateSwapchain");}
-            eyeExtents.width[eye]=t.width;eyeExtents.height[eye]=t.height;
+            eyeExtents.width[eye]=t.width;eyeExtents.height[eye]=t.height;eyeExtents.renderWidth[eye]=t.width;eyeExtents.renderHeight[eye]=t.height;
             xrCheck(xrEnumerateSwapchainImages(t.handle, 0, &n, nullptr), "swap images");
             t.images.resize(n, {XR_TYPE_SWAPCHAIN_IMAGE_VULKAN_KHR});
             xrCheck(xrEnumerateSwapchainImages(
