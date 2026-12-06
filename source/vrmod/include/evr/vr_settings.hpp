@@ -87,6 +87,7 @@ inline std::vector<std::pair<std::string,std::string>> entries(const std::string
 // light and the two converge on their own; on the room route of the self-tests (run_route_check.ps1) High left the
 // eyes about 40 % less apart than Performance (1.05 / 1.66 against 1.93 / 2.44), in the corners and under the bed most of
 // all (user: "the brightness differs, the bed and the window by it"). Keep = the game's own setting.
+// (AFW: alternateEyes / eyeWarp / afw* below are not read since 2026-12-06 - see read.)
 // eyeWarp: with alternateEyes, 1 = the eye left out shows its last picture warped to the frame's pose by its depth,
 // 2 = it is made from the other eye's picture of the frame, its own last picture only in the holes ([Picture] EyeWarp;
 // 2026-10-15, PureDark's Alternate Frame Warping, include/evr/eye_warp.hpp). 0 unless set.
@@ -140,10 +141,11 @@ inline std::vector<std::pair<std::string,std::string>> entries(const std::string
 // choice (its default preset). The blur of a wide outdoor place while moving was less with K on the headset ([Picture]
 // DlssModel = K or Default). K unless set to Default. The game's DLSS library (310.9.1) has the model; FSR 3 is not touched.
 // ofxr (2026-12-05, user: "if OFXR helps, in the package, switched from the exe, nothing for the player to run"): frame
-// generation by OFXR Bridge (optical flow between the game's frames, an OpenXR layer of its own; github.com/djules75/
-// OFXR-Bridge). The package's copy (EnshroudedVR\bin\ofxr) is loaded into the game alone by the loader - nothing is
-// registered on the PC; a player's own OFXR armed by its tray is used instead of it; off, an armed one is kept out of
-// the game ([Picture] FrameGeneration = OFXR or Off). Off unless set; with it the mod's own AFW is off.
+// generation by OFXR Bridge (optical flow between the game's frames, an OpenXR layer of its own; 0.2.14.3 of github.com/
+// djules75/OFXR-Bridge, 0.4.0 of github.com/tig3rmast3r/OFXR-Bridge since 2026-12-06). The package's copy
+// (EnshroudedVR\bin\ofxr) is loaded into the game alone by the loader - nothing is registered on the PC; a player's own
+// OFXR armed by its tray is used instead of it; off, an armed one is kept out of the game ([Picture] FrameGeneration =
+// OFXR or Off). Off unless set.
 enum class FitView {Auto,Normal,Fit};
 inline const std::vector<std::string>& fitViewNames(){static const std::vector<std::string> names{"Auto","Normal","Fit"};return names;}
 enum class Style {Motion,PadFirst,PadThird};
@@ -166,18 +168,18 @@ inline Values read(const std::string& ini){
     const auto flag=[&](const char* section,const char* key,bool fallback){const auto v=get(ini,section,key);return v=="1"?true:v=="0"?false:fallback;};
     const auto number=[&](const char* section,const char* key,double fallback,double low,double high){const auto v=get(ini,section,key);
         char* end=nullptr;const double x=std::strtod(v.c_str(),&end);return !v.empty()&&end&&!*end&&std::isfinite(x)&&x>=low&&x<=high?x:fallback;};
-    out.vr=flag("Mode","VR",d.vr);out.online=flag("Online","Sync",d.online);out.levelCatchUp=flag("Online","LevelCatchUp",d.levelCatchUp);out.alternateEyes=flag("Picture","AlternateEyes",d.alternateEyes);out.eyeWarp=int(number("Picture","EyeWarp",d.eyeWarp,0.,2.));
+    out.vr=flag("Mode","VR",d.vr);out.online=flag("Online","Sync",d.online);out.levelCatchUp=flag("Online","LevelCatchUp",d.levelCatchUp);
     out.renderScale=number("Picture","RenderScale",d.renderScale,.25,2.);out.sharpness=number("Picture","Sharpness",d.sharpness,0.,1.);
     out.keepLogs=int(number("Log","Keep",d.keepLogs,0.,100.));
     out.realCrouch=flag("Body","RealCrouch",d.realCrouch);out.crouchDrop=int(number("Body","CrouchDrop",d.crouchDrop,10.,50.));
     out.armSwim=flag("Body","ArmSwim",d.armSwim);out.snapTurn=flag("Body","SnapTurn",d.snapTurn);
     out.snapTurnAngle=motion::clampSnapAngle(int(std::lround(number("Body","SnapTurnAngle",d.snapTurnAngle,motion::snapAngleLow,motion::snapAngleHigh))));out.uiAutoHide=flag("Picture","UiAutoHide",d.uiAutoHide);out.menuRefresh=flag("Picture","MenuRefresh",d.menuRefresh);out.hitStop=flag("Melee","HitStop",d.hitStop);out.swingSpeed=clampSwingSpeed(int(number("Melee","SwingSpeed",d.swingSpeed,swingSpeedLow,swingSpeedHigh)));
     // [Picture] Dlss is no longer read (2026-10-23, user: "the setting exe's DLSS is the same as the game's - remove it"):
-    // dlss stays empty, a VR start keeps the game's own DLSS / FSR 3 mode; only AFW's own mode (AfwDlss) is still set.
+    // dlss stays empty, a VR start keeps the game's own DLSS / FSR 3 mode.
     // [Picture] GiQuality is no longer read either (2026-10-25): the game's own GI stays (giQuality empty).
-    out.afwRenderScale=number("Picture","AfwRenderScale",0.,.25,2.);if(get(ini,"Picture","AfwRenderScale")=="0")out.afwRenderScale=0;
-    {const auto m=get(ini,"Picture","AfwDlss");for(const auto& known:dlssModes())if(sameText(known,m))out.afwDlss=known;}
-    out.afwPacing=int(number("Picture","AfwPacing",d.afwPacing,0.,2.));
+    // [Picture] AlternateEyes, EyeWarp, AfwRenderScale, AfwDlss and AfwPacing are no longer read (2026-12-06, user, with OFXR
+    // 0.4.0 in the package: "the unfinished AFW test items, delete them now"): the mod's AFW stays off whatever an older
+    // settings file says (alternateEyes false, eyeWarp 0, the AFW's own picture and pacing unset).
     {const auto m=get(ini,"Picture","DlssModel");if(sameText(m,"Default")||sameText(m,"Game"))out.dlssTransformer=false;}
     {const auto fg=get(ini,"Picture","FrameGeneration");out.ofxr=sameText(fg,"OFXR")||sameText(fg,"On")||fg=="1";}
     {const auto st=get(ini,"Mode","Style");for(size_t i=0;i<styleNames().size();++i)if(sameText(styleNames()[i],st))out.style=Style(i);}
@@ -187,8 +189,8 @@ inline Values read(const std::string& ini){
      else if(sameText(fv,"Normal")||sameText(fv,"SteamVR")||sameText(fv,"Off"))out.fitView=FitView::Normal;}
     return out;
 }
-// The values a VR start uses: with the alternate eyes their own picture size and DLSS mode, when set. OFXR's frame
-// generation and the mod's AFW are not used together: OFXR wins.
-inline Values forStart(Values v){if(v.ofxr){v.alternateEyes=false;v.eyeWarp=0;}if(v.alternateEyes){if(v.afwRenderScale>0)v.renderScale=v.afwRenderScale;if(!v.afwDlss.empty())v.dlss=v.afwDlss;}return v;}
+// The values a VR start uses (2026-10-23: the alternate eyes' own picture size and DLSS mode; since 2026-12-06 the AFW is not
+// read at all, so these are the values as read).
+inline Values forStart(Values v){return v;}
 inline std::string text(double v){char b[32];std::snprintf(b,sizeof b,"%.2f",v);std::string s=b;while(s.size()>3&&s.back()=='0')s.pop_back();return s;}
 } // namespace evr::settings

@@ -34,10 +34,8 @@ std::string g_ini;                           // EnshroudedVR.ini as read
 bool g_running=false,g_loading=false,g_zipping=false,g_installed=false,g_updating=false;
 void refreshUpdateButton();
 std::vector<HWND> g_controls;                // disabled while the game runs
-HWND g_rbMode[4],g_rbLockOn,g_rbLockOff,g_tbTilt,g_stTilt,g_coSize,g_coSharp,g_coFit,g_coEyes,g_btZip,g_btDefaults,g_status,g_last,g_stZip,g_btUpdate,g_stUpdate,g_btStart;
+HWND g_rbMode[4],g_rbLockOn,g_rbLockOff,g_tbTilt,g_stTilt,g_coSize,g_coSharp,g_coFit,g_btZip,g_btDefaults,g_status,g_last,g_stZip,g_btUpdate,g_stUpdate,g_btStart;
 // The stroke's speed (a slider, 5 % a step) and swimming by the arms (2026-10-20; also in the game's start menu).
-// The alternate eyes' own picture and pacing (2026-10-23, include/evr/afw_pacing.hpp).
-HWND g_coAfwPacing,g_coAfwSize,g_coAfwDlss;
 HWND g_tbSwing,g_stSwing,g_rbSwimOn,g_rbSwimOff,g_rbHitStopOn,g_rbHitStopOff,g_rbHudOn,g_rbHudOff,g_rbMenuRefreshOn,g_rbMenuRefreshOff,g_rbDlssK,g_rbDlssGame,g_btRecommend,g_stRecommend,g_rbOfxrOn,g_rbOfxrOff;
 // The snap turn and its degrees a step (2026-11-01, include/evr/snap_turn.hpp; also in the game's start menu).
 HWND g_rbSnapOn,g_rbSnapOff,g_tbSnap,g_stSnap;
@@ -53,11 +51,6 @@ constexpr int kLeft=20,kRight=330,kWidth=700,kRowHeight=74;
 struct Choice {const wchar_t* label;const char* value;};
 const Choice kSizes[]{{L"Low 0.7  (faster)","0.7"},{L"Normal 0.8","0.8"},{L"High 1.0  (sharper, slower)","1.0"}};
 const Choice kSharp[]{{L"Off","0"},{L"Soft 0.2","0.2"},{L"Strong 0.5","0.5"}};
-const Choice kEyes[]{{L"Both eyes every frame","0"},{L"AFW: one eye a frame, the other made from it (test)","2"}};   // 2026-10-21 user: only these two
-// 2026-10-23 (user: "implement all three and make them selectable"): how AFW's frames are paced, and its own picture size
-// and DLSS mode ("same" = the rows above; the steady half rate leaves room for a larger picture).
-const Choice kAfwPacing[]{{L"As fast as it can (shown 1 or 2 refreshes)","0"},{L"Steady half rate (37.5 fps at 75 Hz)","1"},{L"Mod fills every refresh (test)","2"}};
-const Choice kAfwSizes[]{{L"Same as Picture size","0"},{L"Low 0.7","0.7"},{L"Normal 0.8","0.8"},{L"High 1.0","1.0"},{L"Very high 1.2  (steady half rate)","1.2"}};
 // 2026-10-25 (user: "the play mode switchable: the full VR, first person with the Xbox pad, third person with the pad, the
 // desktop"): [Mode] VR and Style (include/evr/vr_settings.hpp); the value is the Style, "" the normal start without VR.
 // Evening (user: "the play modes as four boxes one below the other"): radio buttons with the user's names.
@@ -67,7 +60,6 @@ constexpr int kTiltStep=5;
 // 2026-10-25 (ALVR through SteamVR: cross-eyed; user: "Auto, the present one, and one for when it is cross-eyed"): [Picture]
 // FitView (include/evr/vr_settings.hpp FitView, include/evr/fov_fit.hpp), in the order of the enum.
 const Choice kFitView[]{{L"Auto","Auto"},{L"Normal","Normal"},{L"Fit (if cross-eyed)","Fit"}};
-const Choice kAfwDlss[]{{L"Same as the game's setting",""},{L"Quality","Quality"},{L"Balanced","Balanced"},{L"Performance","Performance"},{L"DLAA / FSR3 Native","Dlaa"}};
 
 int S(int v){return MulDiv(v,g_dpi,96);}
 std::wstring wide(const std::string& s){if(s.empty())return {};const int n=MultiByteToWideChar(CP_UTF8,0,s.data(),int(s.size()),nullptr,0);std::wstring w(size_t(n),L'\0');MultiByteToWideChar(CP_UTF8,0,s.data(),int(s.size()),w.data(),n);return w;}
@@ -148,20 +140,14 @@ void show(){
     SendMessageW(g_tbTilt,TBM_SETPOS,TRUE,v.padTilt/kTiltStep);SetWindowTextW(g_stTilt,(std::to_wstring(v.padTilt)+L"°").c_str());
     pick(g_coSize,kSizes,std::size(kSizes),text(v.renderScale),1);
     pick(g_coSharp,kSharp,std::size(kSharp),text(v.sharpness),1);
-    pick(g_coEyes,kEyes,std::size(kEyes),v.alternateEyes&&v.eyeWarp==2?"2":"0",0);
-    pick(g_coAfwPacing,kAfwPacing,std::size(kAfwPacing),std::to_string(v.afwPacing),0);
-    SendMessageW(g_coAfwSize,CB_SETCURSEL,0,0);if(v.afwRenderScale>0)pick(g_coAfwSize,kAfwSizes,std::size(kAfwSizes),text(v.afwRenderScale),0);
-    
     SendMessageW(g_tbSwing,TBM_SETPOS,TRUE,v.swingSpeed/swingSpeedStep);SetWindowTextW(g_stSwing,(std::to_wstring(v.swingSpeed)+L" %").c_str());
     check(g_rbSnapOn,v.snapTurn);check(g_rbSnapOff,!v.snapTurn);
     check(g_rbLevelOn,v.levelCatchUp);check(g_rbLevelOff,!v.levelCatchUp);   // in every play mode (the host's game does it)
     SendMessageW(g_tbSnap,TBM_SETPOS,TRUE,v.snapTurnAngle/evr::motion::snapAngleStep);SetWindowTextW(g_stSnap,(std::to_wstring(v.snapTurnAngle)+L"°").c_str());
     check(g_rbSwimOn,v.armSwim);check(g_rbSwimOff,!v.armSwim);check(g_rbHitStopOn,v.hitStop);check(g_rbHitStopOff,!v.hitStop);check(g_rbHudOn,v.uiAutoHide);check(g_rbHudOff,!v.uiAutoHide);check(g_rbMenuRefreshOn,v.menuRefresh);check(g_rbMenuRefreshOff,!v.menuRefresh);check(g_rbDlssK,v.dlssTransformer);check(g_rbDlssGame,!v.dlssTransformer);
     check(g_rbOfxrOn,v.ofxr);check(g_rbOfxrOff,!v.ofxr);
-    for(HWND h:{g_coAfwPacing,g_coAfwSize})EnableWindow(h,!g_running&&v.vr&&v.alternateEyes&&!v.ofxr);
     SendMessageW(g_coFit,CB_SETCURSEL,size_t(v.fitView),0);
     for(HWND h:{g_coSize,g_coSharp,g_coFit,g_rbHudOn,g_rbHudOff,g_rbMenuRefreshOn,g_rbMenuRefreshOff,g_rbDlssK,g_rbDlssGame,g_rbOfxrOn,g_rbOfxrOff})EnableWindow(h,!g_running&&v.vr);
-    EnableWindow(g_coEyes,!g_running&&v.vr&&!v.ofxr);   // OFXR and the mod's AFW are not used together
     // The motion controllers' rows are off in the gamepad modes; the pad rows only there (FPS and TPS alike).
     for(HWND h:{g_tbSwing,g_rbSwimOn,g_rbSwimOff,g_rbHitStopOn,g_rbHitStopOff,g_rbSnapOn,g_rbSnapOff,g_tbSnap})EnableWindow(h,!g_running&&v.vr&&!pad);
     for(HWND h:{g_rbLockOn,g_rbLockOff})EnableWindow(h,!g_running&&pad);   // FPS too: RT switches to TPS in the game
@@ -761,11 +747,8 @@ void build(){
     g_rbOfxrOn=control(part(L"BUTTON",L"OFXR",BS_AUTORADIOBUTTON|WS_TABSTOP|WS_GROUP,kRight,g_y+8,80,22,ID_OFXR_ON));
     g_rbOfxrOff=control(part(L"BUTTON",L"Off",BS_AUTORADIOBUTTON|WS_TABSTOP,kRight+90,g_y+8,80,22,ID_OFXR_OFF));
     next(kRowHeight-16);}
-    row(L"Frame mode (VR)",L"In testing - do not use.\n試験中。使用しないで。");g_coEyes=combo(ID_EYES,kEyes,std::size(kEyes),330);next(kRowHeight-16);
-    row(L"AFW frame pacing (VR)",L"AFW only. Steady half rate: no switching between rates while walking. Also in the game's VR settings.\nAFW の表示間隔（ゲーム内の VR 設定でも変更可）");
-    g_coAfwPacing=combo(ID_AFW_PACING,kAfwPacing,std::size(kAfwPacing),330);next(kRowHeight-16);
-    row(L"AFW picture size (VR)",L"AFW only: its own picture size.\nAFW の時だけの絵の大きさ");g_coAfwSize=combo(ID_AFW_SIZE,kAfwSizes,std::size(kAfwSizes));next(kRowHeight-16);
-    // (the AFW DLSS / FSR3 row is gone, 2026-10-25: the mod changes the game's graphics only by the recommended button and HDR)
+    // No "Frame mode (VR)" / "AFW frame pacing" / "AFW picture size" rows (2026-12-06, user, with OFXR 0.4.0 in the package:
+    // "the unfinished AFW test items, delete them now"); [Picture] AlternateEyes is not taken any more (settings::forStart).
     row(L"Swing speed to attack (VR)",L"How fast a swing must be to attack. Lower: a lighter swing attacks.\n攻撃に要る振りの速さ（低いほど軽い振りで攻撃）");
     g_tbSwing=control(part(TRACKBAR_CLASSW,L"",TBS_HORZ|TBS_AUTOTICKS|WS_TABSTOP|WS_GROUP,kRight,g_y+4,250,30,ID_SWING));
     SendMessageW(g_tbSwing,TBM_SETRANGE,TRUE,MAKELPARAM(swingSpeedLow/swingSpeedStep,swingSpeedHigh/swingSpeedStep));SendMessageW(g_tbSwing,TBM_SETTICFREQ,2,0);
@@ -863,9 +846,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lParam){
             if(id==ID_SIZE&&at<std::size(kSizes))store("Picture","RenderScale",kSizes[at].value);
             if(id==ID_SHARP&&at<std::size(kSharp))store("Picture","Sharpness",kSharp[at].value);
             if(id==ID_FIT_VIEW&&at<std::size(kFitView))store("Picture","FitView",kFitView[at].value);
-            if(id==ID_EYES&&at<std::size(kEyes)){store("Picture","AlternateEyes",at?"1":"0");store("Picture","EyeWarp",at?"2":"0");show();}
-            if(id==ID_AFW_PACING&&at<std::size(kAfwPacing))store("Picture","AfwPacing",kAfwPacing[at].value);
-            if(id==ID_AFW_SIZE&&at<std::size(kAfwSizes))store("Picture","AfwRenderScale",kAfwSizes[at].value);}
+        }
         return 0;}
     case WM_HSCROLL:if(reinterpret_cast<HWND>(lParam)==g_tbSwing){
         const int percent=clampSwingSpeed(int(SendMessageW(g_tbSwing,TBM_GETPOS,0,0))*swingSpeedStep);

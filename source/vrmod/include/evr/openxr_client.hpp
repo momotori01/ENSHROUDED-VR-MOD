@@ -996,7 +996,8 @@ class OpenXrClient : private OpenXrDispatch
                     {
                         evr::ofxr::unfocused = state == XR_SESSION_STATE_VISIBLE;
                         const bool paused = evr::ofxr::apply();
-                        log.event("ofxr_pause", "\"by\":\"session_state\",\"state\":" + std::to_string(state) + ",\"paused\":" + (paused ? "true" : "false"));
+                        log.event("ofxr_pause", "\"by\":\"session_state\",\"state\":" + std::to_string(state) + ",\"paused\":" + (paused ? "true" : "false") +
+                            ",\"control\":" + std::to_string(evr::ofxr::lastRequest.load()));
                     }
                     if (state == XR_SESSION_STATE_READY && !running)
                     {

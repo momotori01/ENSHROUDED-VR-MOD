@@ -21,12 +21,12 @@ int main(){try{unsigned n=0;auto ck=[&](bool b,int line=__builtin_LINE()){++n;if
   ck(!b.vr&&b.renderScale==.8&&b.dlss.empty()&&b.keepLogs==8);
   const auto ok=read(set(set(set(ini,"Picture","RenderScale","1.0"),"Picture","Dlss","performance"),"Log","Keep","3"));ck(ok.vr&&ok.renderScale==1.&&ok.dlss.empty()&&ok.keepLogs==3);
   ck(!read("").vr&&read("").online&&read("").keepLogs==8&&read("garbage\n=\n[").dlss.empty()&&read(set(ini,"Log","Keep","0")).keepLogs==0);
-  // One eye a frame: off unless [Picture] AlternateEyes=1.
-  ck(!read(ini).alternateEyes&&read(set(ini,"Picture","AlternateEyes","1")).alternateEyes&&!read(set(ini,"Picture","AlternateEyes","2")).alternateEyes);
+  // One eye a frame (the AFW): not read any more (2026-12-06) - off whatever the file says.
+  ck(!read(ini).alternateEyes&&!read(set(ini,"Picture","AlternateEyes","1")).alternateEyes&&!forStart(read(set(ini,"Picture","AlternateEyes","1"))).alternateEyes);
   // The GI quality of VR: not read any more (2026-10-25) - a VR start keeps the game's own GI, whatever the file says.
   ck(read(ini).giQuality.empty()&&read(set(ini,"Picture","GiQuality","ultra")).giQuality.empty()&&read(set(ini,"Picture","GiQuality","High")).giQuality.empty());
-  // The warp of the eye left out: off unless [Picture] EyeWarp=1 (2026-10-15).
-  ck(read(ini).eyeWarp==0&&read(set(ini,"Picture","EyeWarp","1")).eyeWarp==1&&read(set(ini,"Picture","EyeWarp","2")).eyeWarp==2&&read(set(ini,"Picture","EyeWarp","3")).eyeWarp==0);}
+  // The warp of the eye left out (the AFW's): not read any more either (2026-12-06).
+  ck(read(ini).eyeWarp==0&&read(set(ini,"Picture","EyeWarp","1")).eyeWarp==0&&read(set(ini,"Picture","EyeWarp","2")).eyeWarp==0);}
  // Sneaking by crouching: on at 30 % unless [Body] says otherwise; a threshold out of 10 .. 50 % gives 30 (2026-10-18).
  ck(read(ini).realCrouch&&read(ini).crouchDrop==30&&!read(set(ini,"Body","RealCrouch","0")).realCrouch&&read(set(ini,"Body","CrouchDrop","25")).crouchDrop==25&&
     read(set(ini,"Body","CrouchDrop","60")).crouchDrop==30&&read(set(ini,"Body","CrouchDrop","5")).crouchDrop==30&&read(set(ini,"Body","RealCrouch","x")).realCrouch);
@@ -38,18 +38,15 @@ int main(){try{unsigned n=0;auto ck=[&](bool b,int line=__builtin_LINE()){++n;if
  ck(read(ini).uiAutoHide&&!read(set(ini,"Picture","UiAutoHide","0")).uiAutoHide&&read(set(ini,"Picture","UiAutoHide","1")).uiAutoHide&&read(set(ini,"Picture","UiAutoHide","x")).uiAutoHide);
  // [Picture] DlssModel (2026-11-18): the transformer model (K) unless set to Default
  ck(read(ini).dlssTransformer&&read(set(ini,"Picture","DlssModel","K")).dlssTransformer&&!read(set(ini,"Picture","DlssModel","Default")).dlssTransformer&&!read(set(ini,"Picture","DlssModel","default")).dlssTransformer);
- // [Picture] FrameGeneration (2026-12-05): OFXR Bridge off unless set to OFXR; with it the mod's AFW is off at a start.
+ // [Picture] FrameGeneration (2026-12-05): OFXR Bridge off unless set to OFXR (the mod's AFW, never read since 12-06, stays off).
  ck(!read(ini).ofxr&&read(set(ini,"Picture","FrameGeneration","OFXR")).ofxr&&read(set(ini,"Picture","FrameGeneration","ofxr")).ofxr&&!read(set(ini,"Picture","FrameGeneration","Off")).ofxr&&!read(set(ini,"Picture","FrameGeneration","x")).ofxr);
  {auto both=set(set(set(ini,"Picture","FrameGeneration","OFXR"),"Picture","AlternateEyes","1"),"Picture","EyeWarp","2");
-  ck(read(both).alternateEyes&&!forStart(read(both)).alternateEyes&&forStart(read(both)).eyeWarp==0&&forStart(read(both)).ofxr);}
+  ck(!read(both).alternateEyes&&!forStart(read(both)).alternateEyes&&forStart(read(both)).eyeWarp==0&&forStart(read(both)).ofxr);}
  // [Picture] MenuRefresh (2026-10-27): off unless set to 1
  ck(!read(ini).menuRefresh&&read(set(ini,"Picture","MenuRefresh","1")).menuRefresh&&!read(set(ini,"Picture","MenuRefresh","0")).menuRefresh);
- // The alternate eyes' own picture and pacing (2026-10-23): unset = the usual picture, pacing 0; only with AlternateEyes=1.
- {const auto v=read(ini);ck(v.afwRenderScale==0&&v.afwDlss.empty()&&v.afwPacing==0&&forStart(v).renderScale==.8&&forStart(v).dlss.empty());
-  auto afw=set(set(set(ini,"Picture","AfwRenderScale","0.7"),"Picture","AfwDlss","performance"),"Picture","AfwPacing","1");
-  const auto off=read(afw);ck(off.afwRenderScale==.7&&off.afwDlss=="Performance"&&off.afwPacing==1&&forStart(off).renderScale==.8&&forStart(off).dlss.empty());
-  const auto on=read(set(afw,"Picture","AlternateEyes","1"));ck(forStart(on).renderScale==.7&&forStart(on).dlss=="Performance"&&forStart(on).afwPacing==1);
-  ck(read(set(ini,"Picture","AfwPacing","3")).afwPacing==0&&read(set(ini,"Picture","AfwPacing","2")).afwPacing==2&&read(set(ini,"Picture","AfwDlss","best")).afwDlss.empty()&&read(set(ini,"Picture","AfwRenderScale","0")).afwRenderScale==0);}
+ // The alternate eyes' own picture and pacing (2026-10-23): not read any more (2026-12-06) - an older file's lines change nothing.
+ {auto afw=set(set(set(set(ini,"Picture","AfwRenderScale","0.7"),"Picture","AfwDlss","performance"),"Picture","AfwPacing","1"),"Picture","AlternateEyes","1");
+  const auto v=forStart(read(afw));ck(!v.alternateEyes&&v.afwRenderScale==0&&v.afwDlss.empty()&&v.afwPacing==0&&v.renderScale==.8&&v.dlss.empty());}
  // A whole section, in the file's order ([Environment] of the loader).
  {const auto e=entries("[Mode]\r\nVR=1\r\n[Environment]\r\n; a comment\r\nEVR_GRIP_TRIM=\r\nXR_RUNTIME_JSON = C:\\x y\\mock.json   ; test\r\n[Other]\r\nA=1\r\n","environment");
   ck(e.size()==2&&e[0].first=="EVR_GRIP_TRIM"&&e[0].second.empty()&&e[1].first=="XR_RUNTIME_JSON"&&e[1].second=="C:\\x y\\mock.json"&&entries(ini,"Nothing").empty());}

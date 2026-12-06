@@ -177,14 +177,15 @@ std::string implicitLayers(const wchar_t* key){
 bool onSearchPath(const wchar_t* name){wchar_t found[MAX_PATH]{};return SearchPathW(nullptr,name,nullptr,MAX_PATH,found,nullptr)!=0;}
 
 // ---- OFXR Bridge's frame generation ([Picture] FrameGeneration; include/evr/vr_settings.hpp ofxr) ----
-// A player's own OFXR Bridge armed by its tray: its OpenXR layer registered for this user, switched on, its manifest there.
+// A player's own OFXR Bridge armed by its tray: its OpenXR layer registered for this user, switched on, its manifest there
+// (0.2's manifests XR_APILAYER_XRFrameBridge_manual-*, 0.4.0's XR_APILAYER_OFXRBridge_manual-*).
 bool ofxrArmedByTray(){
     HKEY h{};if(RegOpenKeyExW(HKEY_CURRENT_USER,L"SOFTWARE\\Khronos\\OpenXR\\1\\ApiLayers\\Implicit",0,KEY_READ,&h)!=ERROR_SUCCESS)return false;
     bool armed=false;
     for(DWORD i=0;i<256&&!armed;i++){wchar_t name[1024]{};DWORD length=1023,type=0,value=1,bytes=sizeof value;
         if(RegEnumValueW(h,i,name,&length,nullptr,&type,reinterpret_cast<BYTE*>(&value),&bytes)!=ERROR_SUCCESS)break;
         std::wstring lower(name);for(auto& c:lower)c=wchar_t(towlower(c));
-        armed=type==REG_DWORD&&value==0&&lower.find(L"xrframebridge")!=std::wstring::npos&&GetFileAttributesW(name)!=INVALID_FILE_ATTRIBUTES;}
+        armed=type==REG_DWORD&&value==0&&(lower.find(L"xrframebridge")!=std::wstring::npos||lower.find(L"ofxrbridge")!=std::wstring::npos)&&GetFileAttributesW(name)!=INVALID_FILE_ATTRIBUTES;}
     RegCloseKey(h);return armed;
 }
 // The package's copy (EnshroudedVR\bin\ofxr, tools/pack_release.ps1) comes into this game alone by the loaders' variables:
@@ -198,7 +199,7 @@ void ofxrEnvironment(){
     const std::wstring dir=g.paths.bin+L"\\ofxr";
     if(g.values.ofxr){
         if(theirs){say("OFXR: on - the player's own OFXR Bridge is armed by its tray; that one is used, with its settings");return;}
-        for(const wchar_t* file:{L"XR_APILAYER_XRFrameBridge_diagnostic.dll",L"OFXR_vulkan_queue_layer.dll",L"ofxr_openxr_layer.json",L"ofxr_vulkan_layer.json",L"ofxr_bridge.ini"})
+        for(const wchar_t* file:{L"XR_APILAYER_XRFrameBridge_diagnostic.dll",L"OFXR_vulkan_queue_layer.dll",L"ofxr_openxr_layer.json",L"ofxr_vulkan_layer.json",L"ofxr_bridge.ini",L"Profiles\\enshrouded.exe.ini"})
             if(!exists(dir+L"\\"+file)){say("OFXR: on, but "+narrow(file)+" is missing in EnshroudedVR\\bin\\ofxr (extract the whole package again) - without it");return;}
         // Its control (2026-12-05; include/evr/ofxr_control.hpp): the package's ofxr_bridge.ini names control_event
         // Local\OFXRBridgeArmStop-1203620; OFXR runs only while that event is there and unset, and pauses while
@@ -207,8 +208,11 @@ void ofxrEnvironment(){
         static const HANDLE pause=CreateEventW(nullptr,TRUE,FALSE,L"Local\\OFXRBridgePause-1203620");
         if(!arm||!pause){say("OFXR: its control could not be made (error "+std::to_string(GetLastError())+") - OFXR keeps itself off in this game");return;}
         ResetEvent(arm);ResetEvent(pause);setEnvironment(L"EVR_OFXR_PAUSE",L"Local\\OFXRBridgePause-1203620");
-        setEnvironment(L"XR_API_LAYER_PATH",dir);setEnvironment(L"XR_ENABLE_API_LAYERS",L"XR_APILAYER_XRFrameBridge_diagnostic");
-        setEnvironment(L"VK_LAYER_PATH",g.paths.bin+L";"+dir);setEnvironment(L"VK_INSTANCE_LAYERS",L"VK_LAYER_OFXR_queue_serialize;VK_LAYER_EVR_diagnostic");
+        // OFXR-BRIDGE 0.4.0 (2026-12-06): its layers' names (the layer checks its own at negotiation), and its settings for the
+        // game in bin\ofxr\Profiles\enshrouded.exe.ini instead of %LOCALAPPDATA%\ofxr-bridge (OFXR_BRIDGE_PROFILE_DIR).
+        setEnvironment(L"OFXR_BRIDGE_PROFILE_DIR",dir);
+        setEnvironment(L"XR_API_LAYER_PATH",dir);setEnvironment(L"XR_ENABLE_API_LAYERS",L"XR_APILAYER_OFXRBridge");
+        setEnvironment(L"VK_LAYER_PATH",g.paths.bin+L";"+dir);setEnvironment(L"VK_INSTANCE_LAYERS",L"VK_LAYER_OFXRBridge_queue_serialize;VK_LAYER_EVR_diagnostic");
         say("OFXR: on - the package's copy (EnshroudedVR\\bin\\ofxr) in this game; paused from the game's VR settings and while the dashboard is open");
     }else if(theirs&&!evr::settings::get(g.iniText,"Picture","FrameGeneration").empty()){
         // Kept out only when the player chose Off in the settings: without the line (0.9.31 went out without the package's

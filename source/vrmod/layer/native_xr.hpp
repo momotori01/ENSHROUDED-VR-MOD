@@ -146,7 +146,8 @@ extern "C" __declspec(dllexport) int evrOfxrState() noexcept {
 extern "C" __declspec(dllexport) int evrSetOfxrOff(int off) noexcept {
     if(!evr::ofxr::available())return -1;
     evr::ofxr::userOff=off!=0;const bool paused=evr::ofxr::apply();
-    note("ofxr_pause","\"by\":\"vr_settings\",\"off\":"+std::string(off?"true":"false")+",\"paused\":"+(paused?"true":"false"));return 0;
+    note("ofxr_pause","\"by\":\"vr_settings\",\"off\":"+std::string(off?"true":"false")+",\"paused\":"+(paused?"true":"false")+
+        ",\"control\":"+std::to_string(evr::ofxr::lastRequest.load()));return 0;
 }
 // The menu pointer (hooks/menu_pointer.hpp): where the hand's ray meets the UI image, as parts of its width and of its
 // height from the top left, and what to show (0 nothing, 1 the dot, 2 the dot of a held button). The dot is drawn for

@@ -43,11 +43,8 @@ int main(){try{unsigned n=0;auto ck=[&](bool b,int line=__builtin_LINE()){++n;if
   ck(hitAt(1000,rowY(4)+26,true)==Hit::HitStopOn&&hitAt(1100,rowY(4)+26,true)==Hit::HitStopOff&&hitAt(1000,rowY(4)+26,false)==Hit::None);
   // the recommended graphics (18:50), the sixth row: one button
   ck(hitAt(1000,rowY(5)+26,true)==Hit::Recommend&&hitAt(1150,rowY(5)+26,true)==Hit::Recommend&&hitAt(1000,rowY(5)+26,false)==Hit::None&&hitNamed("recommend")==Hit::Recommend);
-  // the alternate eyes' pacing (2026-10-23), the seventh row: three pills, the label's side no button
-  ck(hitAt(800,rowY(6)+26,true)==Hit::PacingMax&&hitAt(960,rowY(6)+26,true)==Hit::PacingHalf&&hitAt(1100,rowY(6)+26,true)==Hit::PacingFill&&hitAt(500,rowY(6)+26,true)==Hit::None&&hitAt(800,rowY(6)+26,false)==Hit::None);
-  ck(pacingOf(Hit::PacingMax)==0&&pacingOf(Hit::PacingHalf)==1&&pacingOf(Hit::PacingFill)==2&&pacingOf(Hit::Recommend)==-1&&hitNamed("pacing_2")==Hit::PacingFill&&int(Hit::PacingFill)<16);
-  {const std::string ini="[Picture]\r\nAlternateEyes=1\r\n";const auto out=storePacing(ini,1);ck(evr::settings::read(out).afwPacing==1&&evr::settings::read(storePacing(out,2)).afwPacing==2&&evr::settings::read(storePacing(out,7)).afwPacing==2&&evr::settings::read(out).alternateEyes);
-   ck(apply(Body{},Hit::PacingHalf).realCrouch&&store(out,Body{}).find("AfwPacing=1")!=std::string::npos);}
+  // the seventh row without OFXR (2026-12-06, the AFW's pacing gone): nothing to press
+  ck(hitAt(800,rowY(6)+26,true)==Hit::None&&hitAt(960,rowY(6)+26,true)==Hit::None&&hitAt(1100,rowY(6)+26,true)==Hit::None&&hitNamed("pacing_2")==Hit::None);
   // the snap turn (2026-11-01), the eighth row: its slider and its two pills; off and 30 degrees; 10 .. 90 in steps of 5
   ck(hitAt(1000,rowY(7)+26,true)==Hit::SnapOn&&hitAt(1100,rowY(7)+26,true)==Hit::SnapOff&&hitAt(800,rowY(7)+26,true)==Hit::SnapSlider&&hitAt(800,rowY(7)+26,false)==Hit::None&&hitAt(300,rowY(7)+26,true)==Hit::None);
   {Body s;ck(!s.snapTurn&&s.snapAngle==30&&apply(s,Hit::SnapOn).snapTurn&&!apply(apply(s,Hit::SnapOn),Hit::SnapOff).snapTurn&&apply(s,Hit::SnapSlider).snapAngle==30&&isSlider(Hit::SnapSlider)&&!isSlider(Hit::SnapOn));
@@ -59,9 +56,9 @@ int main(){try{unsigned n=0;auto ck=[&](bool b,int line=__builtin_LINE()){++n;if
    ck(!evr::settings::read(store(w,Body{})).snapTurn&&evr::settings::read(store(w,Body{})).snapTurnAngle==30);
    ck(testPresses("10:settings,20:snap_on,30:snap_slider=45").size()==3&&testPresses("10:settings,20:snap_on,30:snap_slider=45")[2].value==45);
    const auto q=testPresses("10:snap_slider=60;20:snap_on");ck(q.size()==2&&q[0].hit==Hit::SnapSlider&&q[0].value==60&&q[1].hit==Hit::SnapOn);}
-  // OFXR's frame generation (2026-12-05): its two pills in the pacing's row when OFXR is in the game, the pacing's then gone
+  // OFXR's frame generation (2026-12-05): its two pills in the seventh row when OFXR is in the game
   ck(hitAt(1000,rowY(6)+26,true,true)==Hit::OfxrOn&&hitAt(1100,rowY(6)+26,true,true)==Hit::OfxrOff&&hitAt(800,rowY(6)+26,true,true)==Hit::None&&hitAt(1000,rowY(6)+26,false,true)==Hit::None);
-  ck(hitAt(1000,rowY(6)+26,true)==Hit::PacingHalf&&hitNamed("ofxr_off")==Hit::OfxrOff&&hitNamed("ofxr_on")==Hit::OfxrOn&&int(Hit::OfxrOff)<32&&pacingOf(Hit::OfxrOn)==-1&&!isSlider(Hit::OfxrOff));
+  ck(hitAt(1000,rowY(6)+26,true)==Hit::None&&hitNamed("ofxr_off")==Hit::OfxrOff&&hitNamed("ofxr_on")==Hit::OfxrOn&&int(Hit::OfxrOff)<32&&!isSlider(Hit::OfxrOff));
   {const Body b{};const auto a=apply(b,Hit::OfxrOff);ck(a.realCrouch==b.realCrouch&&a.snapTurn==b.snapTurn&&a.hitStop==b.hitStop);}
   ck(testPresses("10:settings,20:ofxr_off,30:ofxr_on").size()==3&&testPresses("10:settings,20:ofxr_off")[1].hit==Hit::OfxrOff);
   ck(settingsButton.y1-settingsButton.y0<buttonHeight&&settingsButton.x1-settingsButton.x0<bugButton.x1-bugButton.x0);   // only the bug report's button stands out
@@ -69,11 +66,11 @@ int main(){try{unsigned n=0;auto ck=[&](bool b,int line=__builtin_LINE()){++n;if
    {const auto all=boxes(true,ofxr);for(size_t i=0;i<all.size();++i)for(size_t j=i+1;j<all.size();++j){const auto& a=all[i];const auto& b=all[j];ck(a.x1<=b.x0||b.x1<=a.x0||a.y1<=b.y0||b.y1<=a.y0);}}   // no two overlap
    for(const auto& b:boxes(true,ofxr))ck(b.y1<=noteTop);
    for(const auto& b:boxes(true,ofxr))ck(b.x0>=0&&b.y0>=0&&b.x1<=width&&b.y1<=height&&b.x0<b.x1&&b.y0<b.y1);}
-  ck(boxes(true,true).size()+1==boxes(true,false).size());
+  ck(boxes(true,true).size()==boxes(true,false).size()+2);
   ck(noteTop+60<=height);}
  // Every language of the bug report's button has its own texts (2026-10-19), each with the depth's one number.
  for(const char* l:{"japanese","german","french","spanish","latam","italian","polish","brazilian","portuguese","russian","ukrainian","schinese","tchinese","koreana","turkish","english","klingon"}){
-  const auto x=texts(l);ck(x.button&&x.crouch&&x.on&&x.off&&x.drop&&x.note&&x.unsaved&&x.swing&&x.swim&&x.hitStop&&std::wcschr(x.hitStop,L'\n')&&x.recommend&&x.recommendSet&&x.recommendDone&&std::wcschr(x.recommend,L'\n')&&x.pacing&&std::wcschr(x.pacing,L'\n')&&x.pacingMax&&x.pacingHalf&&x.pacingFill&&x.pacingNext&&std::wcschr(x.crouch,L'\n')&&std::wcschr(x.swing,L'\n')&&std::wcschr(x.swim,L'\n'));
+  const auto x=texts(l);ck(x.button&&x.crouch&&x.on&&x.off&&x.drop&&x.note&&x.unsaved&&x.swing&&x.swim&&x.hitStop&&std::wcschr(x.hitStop,L'\n')&&x.recommend&&x.recommendSet&&x.recommendDone&&std::wcschr(x.recommend,L'\n')&&std::wcschr(x.crouch,L'\n')&&std::wcschr(x.swing,L'\n')&&std::wcschr(x.swim,L'\n'));
   wchar_t b[256]{};ck(std::swprintf(b,256,x.drop,42)>0&&std::wcsstr(b,L"42")!=nullptr);
   wchar_t c[256]{};ck(std::swprintf(c,256,x.swing,135)>0&&std::wcsstr(c,L"135")!=nullptr&&std::wcschr(c,L'%')!=nullptr);
   wchar_t d[256]{};ck(x.snap&&std::wcschr(x.snap,L'\n')&&std::swprintf(d,256,x.snap,45)>0&&std::wcsstr(d,L"45")!=nullptr&&std::wcschr(d,L'%')==nullptr);

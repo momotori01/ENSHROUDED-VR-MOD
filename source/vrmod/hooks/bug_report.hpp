@@ -59,14 +59,11 @@ inline std::atomic<int> hoverHit{int(Hit::None)},hoverX{-1};inline std::atomic<b
 inline std::atomic<int> sliderHeld{int(Hit::None)};
 // The recommended graphics asked from this panel in this session (its button then says so; done at the next start).
 inline std::atomic<bool> recommendAsked{false};
-// The alternate eyes' pacing (2026-10-23, include/evr/afw_pacing.hpp; the layer's evrSetAfwPacing): the value shown, whether
-// the alternate eyes are on (without them the row is dim - a press still writes the value for their next start), and "fill"
-// chosen in a session not started with it (it waits for the next start; the note says so).
-inline std::atomic<int> afwPacing{0};inline bool afwOn=false;inline std::atomic<bool> pacingWaits{false};
-using PacingFn=int(*)(int);inline PacingFn setAfwPacing=nullptr;
+// (No alternate eyes' pacing row any more: it went with the AFW's items, 2026-12-06, user: "the unfinished AFW test items,
+// delete them now".)
 // OFXR Bridge's frame generation (2026-12-05; the layer's evrOfxrState / evrSetOfxrOff, include/evr/ofxr_control.hpp): its
-// row in the pacing's place when the package's OFXR is in this game, and the player's Off (this session only).
-using OfxrStateFn=int(*)();inline OfxrStateFn ofxrState=nullptr;inline PacingFn setOfxrOff=nullptr;
+// row (the seventh) when the package's OFXR is in this game, and the player's Off (this session only).
+using OfxrStateFn=int(*)();using OfxrOffFn=int(*)(int);inline OfxrStateFn ofxrState=nullptr;inline OfxrOffFn setOfxrOff=nullptr;
 inline std::atomic<bool> ofxrRow{false},ofxrOffShown{false};
 inline evr::vrpanel::Texts panelTexts;inline std::wstring settingsIni;inline std::vector<evr::vrpanel::TestPress> testPresses;inline size_t nextTestPress=0;
 static_assert(panelW==uint32_t(evr::vrpanel::width)&&panelH==uint32_t(evr::vrpanel::height)&&buttonW==uint32_t(evr::vrpanel::bugButton.x1)&&buttonH==uint32_t(evr::vrpanel::buttonHeight));
@@ -138,7 +135,7 @@ inline std::vector<uint8_t> render(uint32_t w,uint32_t h,const std::vector<Block
 inline uint64_t look(int kind){
     return uint64_t(kind&3)|uint64_t(hoverHit.load()&15)<<2|uint64_t(settingsOpen.load()?1:0)<<6|uint64_t(controllerUiFixture::roomSneakOn.load()?1:0)<<7|uint64_t(controllerUiFixture::crouchDrop.load()&255)<<8|
         uint64_t(sliderHeld.load()&15)<<16|uint64_t(noticeOn()?1:0)<<21|uint64_t(controllerUiFixture::swingPercent.load()&255)<<22|uint64_t(controllerUiFixture::armSwimOn.load()?1:0)<<30|uint64_t(controllerUiFixture::hitStopOn.load()?1:0)<<31|uint64_t(recommendAsked.load()?1:0)<<32|
-        uint64_t(afwPacing.load()&3)<<33|uint64_t(pacingWaits.load()?1:0)<<35|uint64_t((hoverHit.load()>>4)&1)<<36|uint64_t((sliderHeld.load()>>4)&1)<<37|
+        uint64_t((hoverHit.load()>>4)&1)<<36|uint64_t((sliderHeld.load()>>4)&1)<<37|
         uint64_t(controllerUiFixture::snapTurnOn.load()?1:0)<<38|uint64_t(controllerUiFixture::snapTurnDegrees.load()&127)<<39|
         uint64_t(ofxrRow.load()?1:0)<<46|uint64_t(ofxrOffShown.load()?1:0)<<47;
 }
@@ -189,12 +186,9 @@ inline void drawPanel(int kind){
         label(4,panelTexts.hitStop,false);pill(hitStopOn,panelTexts.on,body.hitStop);pill(hitStopOff,panelTexts.off,!body.hitStop);
         label(5,panelTexts.recommend,false);pill(recommendButton,recommendAsked.load()?panelTexts.recommendDone:panelTexts.recommendSet,recommendAsked.load());
         if(ofxrRow.load()){const bool off=ofxrOffShown.load();label(6,panelTexts.ofxr,off);pill(ofxrOn,panelTexts.on,!off);pill(ofxrOff,panelTexts.off,off);}
-        else{const int pacing=afwPacing.load();label(6,panelTexts.pacing,!afwOn);
-         pill(pacingMax,panelTexts.pacingMax,pacing==0);pill(pacingHalf,panelTexts.pacingHalf,pacing==1);pill(pacingFill,panelTexts.pacingFill,pacing==2);}
         {wchar_t snap[256]{};std::swprintf(snap,256,panelTexts.snap,evr::motion::clampSnapAngle(body.snapAngle));   // the snap turn (2026-11-01)
          label(7,snap,!body.snapTurn);slider(snapSlider,snapX(body.snapAngle),body.snapTurn);pill(snapOn,panelTexts.on,body.snapTurn);pill(snapOff,panelTexts.off,!body.snapTurn);}
         std::wstring note=panelTexts.note;if(settingsIni.empty())note+=std::wstring(L"\n")+panelTexts.unsaved;
-        if(pacingWaits.load())note+=std::wstring(L"\n")+panelTexts.pacingNext;
         b.push_back({{LONG(labelX0),LONG(noteTop),LONG(panelW)-30,LONG(panelH)-6},note,17,FW_NORMAL,RGB(140,133,120),0,0,0,0,DT_LEFT|DT_WORDBREAK|DT_EDITCONTROL});
     }
     else if(kind==0)b.push_back({{0,LONG(buttonH)+10,LONG(panelW),450},texts.description,26,FW_NORMAL,RGB(214,206,192),dark,190,0,0,DT_LEFT|DT_WORDBREAK|DT_EDITCONTROL});
@@ -266,17 +260,6 @@ inline void pressHit(Hit hit,const char* by,int testValue=-1){
         if(r==0)ofxrOffShown=off;
         logFile->event("vr_settings_ofxr","\"by\":\""+std::string(by)+"\",\"off\":"+(off?"true":"false")+",\"taken\":"+(r==0?"true":"false")+",\"frame\":"+std::to_string(liveFrame.frame));
         return;}
-    // The alternate eyes' pacing: live at once (the layer), and into [Picture] AfwPacing for the next start.
-    if(const int pacing=evr::vrpanel::pacingOf(hit);pacing>=0){
-        const int live=afwOn&&setAfwPacing?setAfwPacing(pacing):-1;   // 0 taken, 1 "fill" not prepared in this session
-        afwPacing=pacing;pacingWaits=afwOn&&pacing==2&&live!=0;
-        std::string why="no settings file (a development start)";bool saved=false;
-        if(!settingsIni.empty()){std::string text;{std::ifstream in(std::filesystem::path(settingsIni),std::ios::binary);if(in)text.assign(std::istreambuf_iterator<char>(in),{});}
-            const auto fresh=settingsIni+L".new";{std::ofstream o(std::filesystem::path(fresh),std::ios::binary|std::ios::trunc);if(o)o<<evr::vrpanel::storePacing(text,pacing);saved=bool(o);}
-            saved=saved&&MoveFileExW(fresh.c_str(),settingsIni.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);if(!saved)why="could not write";}
-        logFile->event("vr_settings_pacing","\"by\":\""+std::string(by)+"\",\"pacing\":"+std::to_string(pacing)+",\"alternate_eyes\":"+(afwOn?"true":"false")+",\"live\":"+std::to_string(live)+
-            ",\"waits_for_next_start\":"+(pacingWaits.load()?"true":"false")+",\"saved\":"+(saved?"true":"false")+(saved?std::string():",\"why\":"+jsonString(why))+",\"frame\":"+std::to_string(liveFrame.frame));
-        return;}
     const auto before=currentBody();
     auto after=evr::vrpanel::apply(before,hit);
     // a slider: the value where it was pressed (a Mock's press gives its value), then followed while held; saved when let go
@@ -315,13 +298,7 @@ inline void install(){
     language=gameLanguage();texts=evr::bugreport::texts(language);panelTexts=evr::vrpanel::texts(language);
     {wchar_t ini[MAX_PATH*2]{};const DWORD n=GetEnvironmentVariableW(L"EVR_SETTINGS_INI",ini,DWORD(std::size(ini)));if(n&&n<std::size(ini))settingsIni=ini;}
     {char v[512]{};const auto n=GetEnvironmentVariableA("EVR_VR_SETTINGS_PRESSES",v,sizeof v);if(n&&n<sizeof v)testPresses=evr::vrpanel::testPresses(v);}
-    // the pacing shown: this session's (the layer's) with the alternate eyes, else the settings file's for their next start
-    {char v[8]{};const auto n=GetEnvironmentVariableA("EVR_ALTERNATE_EYES",v,sizeof v);afwOn=n==1&&v[0]=='1';
-     setAfwPacing=reinterpret_cast<PacingFn>(GetProcAddress(layer,"evrSetAfwPacing"));
-     int shown=0;if(const auto now=reinterpret_cast<int(*)()>(GetProcAddress(layer,"evrAfwPacing"));now&&afwOn)shown=now()&3;
-     else if(!settingsIni.empty()){std::string text;std::ifstream in(std::filesystem::path(settingsIni),std::ios::binary);if(in){text.assign(std::istreambuf_iterator<char>(in),{});shown=evr::settings::read(text).afwPacing;}}
-     afwPacing=shown;}
-    ofxrState=reinterpret_cast<OfxrStateFn>(GetProcAddress(layer,"evrOfxrState"));setOfxrOff=reinterpret_cast<PacingFn>(GetProcAddress(layer,"evrSetOfxrOff"));
+    ofxrState=reinterpret_cast<OfxrStateFn>(GetProcAddress(layer,"evrOfxrState"));setOfxrOff=reinterpret_cast<OfxrOffFn>(GetProcAddress(layer,"evrSetOfxrOff"));
     if(ofxrState){const int s=ofxrState();ofxrRow=s>=0;ofxrOffShown=s>=0&&(s&1);}
     menuPointer::overlayButtonAt=&buttonAt;menuPointer::overlayButtonPress=&press;menuPointer::overlayButtonDrag=&drag;menuPointer::overlayButtonRelease=&release;installed=true;
     logFile->event("bug_report_enabled","\"language\":"+jsonString(language)+",\"window_ms\":"+std::to_string(evr::bugreport::windowMs)+",\"pairs\":"+std::to_string(evr::bugreport::plannedPairs())+

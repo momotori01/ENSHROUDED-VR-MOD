@@ -41,8 +41,10 @@ Copy-Item -LiteralPath "$release/openxr_loader.dll" -Destination "$evr/bin"
 # headset; the settings exe shows its row only where the package holds it).
 if($WithOfxr){
 $ofxr=Join-Path $mod 'third_party/ofxr-bridge'
-foreach($d in @("$evr/bin/ofxr","$evr/licenses/OFXR-Bridge")){New-Item -ItemType Directory -Path $d | Out-Null}
+foreach($d in @("$evr/bin/ofxr","$evr/bin/ofxr/Profiles","$evr/licenses/OFXR-Bridge")){New-Item -ItemType Directory -Path $d | Out-Null}
 foreach($f in @('XR_APILAYER_XRFrameBridge_diagnostic.dll','OFXR_vulkan_queue_layer.dll','ofxr_openxr_layer.json','ofxr_vulkan_layer.json','ofxr_bridge.ini')){Copy-Item -LiteralPath (Join-Path $ofxr $f) -Destination "$evr/bin/ofxr"}
+# 0.4.0 (2026-12-06): its settings for the game (OFXR_BRIDGE_PROFILE_DIR = bin\ofxr, loader.cpp ofxrEnvironment)
+Copy-Item -LiteralPath (Join-Path $ofxr 'Profiles/enshrouded.exe.ini') -Destination "$evr/bin/ofxr/Profiles"
 Copy-Item -Path (Join-Path $ofxr 'licenses/*') -Destination "$evr/licenses/OFXR-Bridge"
 Copy-Item -LiteralPath (Join-Path $ofxr 'SOURCE.txt') -Destination "$evr/licenses/OFXR-Bridge"
 }
