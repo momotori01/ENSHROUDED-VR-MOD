@@ -10,10 +10,10 @@ struct Site {uintptr_t rva;int viewSlot;const char* pattern;const char* name;};
 // viewSlot: the saved register holding the View, as an offset below the stub's original rsp (vfx_gate_stub.asm):
 // rbx -40, rdi -64, r13 -112.
 inline const std::array<Site,4> sites{{
-    {0x12e0a8,-64,"74 13 4C 8D 85 98 01 00 00","rdx_vfx_12a223"},
-    {0x12e377,-64,"74 4C 44 8B 0D","cmp_rdi_12a4ef"},
-    {0x139271,-40,"0F 84 1D 01 00 00 8B 83 DC 00 00 00","fog_injection_13543e"},
-    {0x13e39c,-40,"0F 84 C3 08 00 00 48 8B 44 24 58","after_particles_13a48b"}}};
+    {0x12e0f8,-64,"74 13 4C 8D 85 98 01 00 00","rdx_vfx_12a223"},
+    {0x12e3c7,-64,"74 4C 44 8B 0D","cmp_rdi_12a4ef"},
+    {0x1392c1,-40,"0F 84 1D 01 00 00 8B 83 DC 00 00 00","fog_injection_13543e"},
+    {0x13e3ec,-40,"0F 84 C3 08 00 00 48 8B 44 24 58","after_particles_13a48b"}}};
 // Default 12 = after_particles_13a48b (8; Mock game-20261016-194804: opened for the eye without the VFX, the flame of the
 // held staff and the glowing motes in both eyes; no failure) and the fog's VFX injection 13543e (4; 2026-10-17, headset
 // reports 11 and 22: "the mist of the valley in the left eye only" - the gate was closed for the right eye every time,

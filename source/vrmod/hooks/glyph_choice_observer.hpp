@@ -15,10 +15,10 @@ namespace glyphChoice {
 using Pick=uintptr_t(__fastcall*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t);
 inline Pick originalTexture=nullptr,originalText=nullptr;inline bool enabled=false;
 inline bool observe=false,swap=false;inline std::atomic<unsigned> swapped{0};
-constexpr uintptr_t comboRva=0xd1e315,comboFirstRva=0xd19724,comboSecondRva=0xd19895;   // return addresses (see above)
+constexpr uintptr_t comboRva=0xd1e595,comboFirstRva=0xd199a4,comboSecondRva=0xd19b15;   // return addresses (see above)
 // Build 27063612 (2026-12-02): inputAssets 0xc7a8 -> 0xcd48 (+0x5a0; FbUiInputAssets 2104 bytes as before).
 constexpr uintptr_t xboxRightPress=0xce60,switchBack=0xd3d0;                              // FbUiBundle offsets of the UiTextures (build 26320373: inputAssets 0xc628 -> 0xc7a8, +0x180; build 26082781: 0xc740, 0xccb0)
-constexpr uintptr_t textureRva=0xd485d0,textRva=0xd2c860;
+constexpr uintptr_t textureRva=0xd48850,textRva=0xd2cae0;
 constexpr const char* texturePattern="66 89 4C 24 08 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 18";
 constexpr const char* textPattern="40 55 56 48 8D 6C 24 B1 48 81 EC A8 00 00 00 0F B7 C2 48 8B";
 inline std::mutex seenMutex;inline std::vector<uint64_t> seen;inline std::atomic<unsigned> logged{0},inside{0};

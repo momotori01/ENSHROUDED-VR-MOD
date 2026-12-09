@@ -23,8 +23,8 @@
 // EVR_LEVEL_CATCH_UP_TEST=<n> (Mock, no guests there): the host is also taken as a guest of a host n levels higher.
 #include <map>
 namespace levelCatchUp {
-constexpr uintptr_t adminRva=0x3bfcf0,adminReturn=0x2d312d,lookupRva=0x9b92d0,attributeRva=0x1269ac0,xpRva=0xeb8250,xpReturn=0x2d4323;
-constexpr uintptr_t taskRva=0x2d3000,readsRva=0x2d3135,levelReadRva=0x2d41ca;
+constexpr uintptr_t adminRva=0x3bfe50,adminReturn=0x2d321d,lookupRva=0x9b9630,attributeRva=0x1269ff0,xpRva=0xeb8580,xpReturn=0x2d4413;
+constexpr uintptr_t taskRva=0x2d30f0,readsRva=0x2d3225,levelReadRva=0x2d42ba;
 constexpr const char* adminPattern="8D 41 FF 4C 8B C2 3D FE 03 00 00 77";
 constexpr const char* lookupPattern="40 53 48 83 EC 30 0F B6 44 24 68 48 8B D9 88";
 constexpr const char* attributePattern="89 54 24 10 53 48 83 EC 20 48 8B D9 48 8D 54 24 38 49 8D 48 68";

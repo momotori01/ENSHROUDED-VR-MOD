@@ -18,7 +18,7 @@ namespace giShare {
 // callers: none = skipped when called from dynamic GI (77c80); otherwise only these return addresses are skipped.
 struct Target{uintptr_t rva;const char* pattern;std::array<uintptr_t,2> callers{};int object=-1;bool enabled=false;}; // object: borrowedObjects index
 inline std::array<Target,21> targets{{
-    {0xa0c70,"40 55 53 56 41 56 41 57 48 8D AC 24 70 F1",{0x13a266}}, // dynamic_gi_prepare (skipped only from f7c50 102c2b)
+    {0xa0c70,"40 55 53 56 41 56 41 57 48 8D AC 24 70 F1",{0x13a2b6}}, // dynamic_gi_prepare (skipped only from f7c50 102c2b)
     {0x99d30,"40 55 53 56 57 41 54 41 55 41 56 41 57 48"}, // shade hits (terrain/building/sky/sdf)
     {0x91910,"48 89 5C 24 20 55 56 57 41 54 41 55 41 56"}, // blend world cache radiance
     {0x9f530,"4C 89 4C 24 20 55 53 56 57 41 54 41 55 41"}, // blend world cache SH irradiance
@@ -34,10 +34,10 @@ inline std::array<Target,21> targets{{
     {0x8d7b0,"48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D0 FD"}, // fill requested ambient probes
     {0x8cff0,"48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D0 FD"}, // fill primary / world-cache ambient probes
     {0x87a60,"4C 89 4C 24 20 4C 89 44 24 18 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D8 FA FF FF"}, // converge ambient probes
-    {0xccb70,"48 8B C4 4C 89 40 18 48 89 48 08 55 53 56",{0x13a613},0}, // render_many_lights_shadows (View+9a0), from f7c50 102ff5
-    {0x803b0,"48 89 74 24 18 57 48 81 EC 80 00 00 00 80 BA 88 00 00",{0x12e9f7,0x12ea28},1}, // heightmap frame reset (View+9f8/+a00)
-    {0x807d0,"48 83 EC 18 F2 0F 10 02 0F 57 E4 F3 0F 10",{0x1360d5,0x136109},1}, // heightmap centre and frame counter from the camera
-    {0x52f9a,"40 55 53 56 57 41 54 41 56 41 57 48 8D AC",{0x1372ed,0x1372ed},1}, // dynamic_heightmap_fill
+    {0xccbc0,"48 8B C4 4C 89 40 18 48 89 48 08 55 53 56",{0x13a663},0}, // render_many_lights_shadows (View+9a0), from f7c50 102ff5
+    {0x803b0,"48 89 74 24 18 57 48 81 EC 80 00 00 00 80 BA 88 00 00",{0x12ea47,0x12ea78},1}, // heightmap frame reset (View+9f8/+a00)
+    {0x807d0,"48 83 EC 18 F2 0F 10 02 0F 57 E4 F3 0F 10",{0x136125,0x136159},1}, // heightmap centre and frame counter from the camera
+    {0x52f9a,"40 55 53 56 57 41 54 41 56 41 57 48 8D AC",{0x13733d,0x13733d},1}, // dynamic_heightmap_fill
     // 20: the screen-space GI of a View (rasterize / reproject / prefilter), from 77c80 at 797a7 / 79d9f (its result is
     // not used there). Skipped for the right eye in the borrow-screen form below only.
     {0x97b10,"48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 58 F4 FF FF",{0xa85e4,0xa8919}},

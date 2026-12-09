@@ -142,7 +142,7 @@ void* __fastcall traceFactory(void* manager,const void* context){
     const auto caller=reinterpret_cast<uintptr_t>(_ReturnAddress());
     // Original Scene initialization is forwarded without observation. Only
     // c02a0 inside our private resolution scope can activate this trace.
-    if(!privateResolution||caller!=baseAddress+0xf58f7)return originalTracedFactory(manager,context);
+    if(!privateResolution||caller!=baseAddress+0xf5947)return originalTracedFactory(manager,context);
     Scope scope;scope.eye=nativeFactoryOrdinal++;scope.discoverBody=true;
     void* result=nullptr;
     {ScopeLease lease(scope);result=originalTracedFactory(manager,context);}
@@ -196,15 +196,15 @@ void validate(){
         {0x49990,"48 89 5C 24 10 55 56 57 41 54 41 55 41 56 41 57"},
         {0x4b5d0,"40 53 55 56 57 41 55 48 83 EC 20"},
         {0x50d90,"40 56 57 41 57 48 83 EC 30 4C 8B 79 10"},
-        {0x88cf80,"48 83 EC 38 41 0F B6 01 4C 8B 09"},
+        {0x88d370,"48 83 EC 38 41 0F B6 01 4C 8B 09"},
         {0xaaba0,"40 53 48 83 EC 40 8B 84 24 80 00 00 00 48 8B D9 C6 44 24 38 01 89 44 24 30 8B 44 24"},
         {0xabcf0,"48 83 EC 28 85 D2"},
-        {0x1217330,"48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B DA 48 8B F9 E8 ? ? ? ? 45 33 E4 48 8D 05 0F"},
-        {0x1217e50,"48 89 5C 24 10 57 48 83 EC 40 48 89 11 48"},
-        {0x121edf0,"4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 55 53 57 41 56 48"},
-        {0x1218130,"48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F9 45 33 C0 48 81 C1 50 01 00 00 33 D2 E8"},
-        {0x121d990,"48 8B C4 55 53 57 41 57 48 8D 68 A1"},
-        {0x10c950,"48 89 5C 24 10 55 56 57 48 83 EC 50 48 8B 79"}};
+        {0x1217860,"48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B DA 48 8B F9 E8 ? ? ? ? 45 33 E4 48 8D 05 0F"},
+        {0x1218380,"48 89 5C 24 10 57 48 83 EC 40 48 89 11 48"},
+        {0x121f320,"4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 55 53 57 41 56 48"},
+        {0x1218660,"48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F9 45 33 C0 48 81 C1 50 01 00 00 33 D2 E8"},
+        {0x121dec0,"48 8B C4 55 53 57 41 57 48 8D 68 A1"},
+        {0x10c9a0,"48 89 5C 24 10 55 56 57 48 83 EC 50 48 8B 79"}};
     for(const auto& site:sites){const auto pattern=parsePattern(site.second);
         if(scan(reinterpret_cast<const uint8_t*>(baseAddress+site.first),pattern.size(),pattern)!=std::vector<size_t>{0})
             throw std::runtime_error("detail diagnostic signature changed at "+hex(site.first));}
@@ -230,7 +230,7 @@ void disable() noexcept {
         try{logFile->event("detail_factory_trace_hook_removed","\"status\":"+std::to_string(status));}catch(...){}
     }
     if(allocatorTraceEnabled){
-        const auto status=MH_DisableHook(reinterpret_cast<void*>(baseAddress+0x8c2af0));
+        const auto status=MH_DisableHook(reinterpret_cast<void*>(baseAddress+0x8c2ee0));
         allocatorTraceEnabled=status!=MH_OK;
         try{logFile->event("detail_allocator_trace_hook_removed","\"status\":"+std::to_string(status));}catch(...){}
     }
@@ -247,7 +247,7 @@ void run(uintptr_t view){
     if(read<uintptr_t>(scene+layout::sceneView)!=view||read<uintptr_t>(wrapper+0x70)!=scene||read<uintptr_t>(wrapper+0x78)!=view)
         throw std::runtime_error("detail diagnostic original view ownership mismatch");
     using Wait=bool(__fastcall*)(void*,int64_t);
-    if(!reinterpret_cast<Wait>(baseAddress+0x10c950)(reinterpret_cast<void*>(scene),0))
+    if(!reinterpret_cast<Wait>(baseAddress+0x10c9a0)(reinterpret_cast<void*>(scene),0))
         throw std::runtime_error("scene busy; no detail allocation attempted");
     const auto manager=read<uintptr_t>(renderer+0x14398),resolution=read<uintptr_t>(wrapper+0xc0);
     const auto originalDetail=read<uintptr_t>(resolution);
@@ -301,8 +301,8 @@ void run(uintptr_t view){
         for(size_t i=2;i-->0;)if(objects[i]){
             reinterpret_cast<Dispose>(baseAddress+0x4b5d0)(privateManager.data(),reinterpret_cast<void*>(objects[i]));objects[i]=0;
         }
-        if(builderInitialized){reinterpret_cast<void(__fastcall*)(void*)>(baseAddress+0x1218130)(builder.bytes.data());builderInitialized=false;}
-        if(group)reinterpret_cast<void(__fastcall*)(void*,uint32_t*)>(baseAddress+0x121d990)(
+        if(builderInitialized){reinterpret_cast<void(__fastcall*)(void*)>(baseAddress+0x1218660)(builder.bytes.data());builderInitialized=false;}
+        if(group)reinterpret_cast<void(__fastcall*)(void*,uint32_t*)>(baseAddress+0x121dec0)(
             reinterpret_cast<void*>(read<uintptr_t>(renderer+0x50)),&group);
         for(auto& body:bodies)if(body.address&&!body.freed){
             uint8_t tag=0;facade.free(reinterpret_cast<void*>(allocator),reinterpret_cast<void*>(body.address),&tag);body.freed=true;
@@ -334,10 +334,10 @@ void run(uintptr_t view){
                 ",\"diagnostic_zeroing\":false");
         }
         using BuilderInit=void*(__fastcall*)(void*,void*,uint8_t);
-        reinterpret_cast<BuilderInit>(baseAddress+0x1217330)(builder.bytes.data(),reinterpret_cast<void*>(read<uintptr_t>(renderer+0x14a70)),read<uint8_t>(wrapper+8));
+        reinterpret_cast<BuilderInit>(baseAddress+0x1217860)(builder.bytes.data(),reinterpret_cast<void*>(read<uintptr_t>(renderer+0x14a70)),read<uint8_t>(wrapper+8));
         builderInitialized=true;
         using PoolInit=void*(__fastcall*)(void*,void*,uint32_t,uintptr_t,uint8_t);
-        reinterpret_cast<PoolInit>(baseAddress+0x1217e50)(gpuAllocator.data(),builder.bytes.data(),pool,0,1);
+        reinterpret_cast<PoolInit>(baseAddress+0x1218380)(gpuAllocator.data(),builder.bytes.data(),pool,0,1);
         std::array<void*,1> context{gpuAllocator.data()};
         for(size_t i=0;i<2;++i){
             facade.eye=i;Scope scope;scope.body=bodies[i].address;scope.eye=i;
@@ -355,7 +355,7 @@ void run(uintptr_t view){
         }
         std::array<uint8_t,32> status{};status[0]=0xff;
         using Commit=void*(__fastcall*)(void*,void*,uint32_t*,void*);
-        reinterpret_cast<Commit>(baseAddress+0x121edf0)(builder.bytes.data(),status.data(),&group,reinterpret_cast<void*>(read<uintptr_t>(renderer+0x50)));
+        reinterpret_cast<Commit>(baseAddress+0x121f320)(builder.bytes.data(),status.data(),&group,reinterpret_cast<void*>(read<uintptr_t>(renderer+0x50)));
         logFile->event("detail_factory_group_commit","\"status\":"+std::to_string(status[0])+",\"group\":"+std::to_string(group));
         if(status[0])throw std::runtime_error("detail diagnostic GPU commit failed");
         if(!std::all_of(builder.guard.begin(),builder.guard.end(),[](uint8_t b){return b==0xa5;}))
@@ -382,7 +382,7 @@ void validateDetailFactoryProbe(){detailFactoryDiagnostic::validate();}
 void installDetailFactoryReserveHook(){detailFactoryDiagnostic::install();}
 void installNativeDetailFactoryTrace(){
     detailFactoryDiagnostic::install();
-    const auto call=baseAddress+0xf58f2;
+    const auto call=baseAddress+0xf5942;
     if(read<uint8_t>(call)!=0xe8||uintptr_t(int64_t(call+5)+read<int32_t>(call+1))!=baseAddress+0x49990)
         throw std::runtime_error("native detail factory caller changed");
     auto target=reinterpret_cast<void*>(baseAddress+0x49990);
@@ -391,7 +391,7 @@ void installNativeDetailFactoryTrace(){
         throw std::runtime_error("native detail factory trace hook failed");
     detailFactoryDiagnostic::factoryTraceEnabled=true;
     const auto pattern=parsePattern("48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 20 4C 89 44 24 18 57 41 56 41 57 48 83 EC 60 48 8D");
-    auto allocatorTarget=reinterpret_cast<void*>(baseAddress+0x8c2af0);
+    auto allocatorTarget=reinterpret_cast<void*>(baseAddress+0x8c2ee0);
     if(scan(reinterpret_cast<const uint8_t*>(allocatorTarget),pattern.size(),pattern)!=std::vector<size_t>{0})
         throw std::runtime_error("native allocator trace signature changed");
     if(MH_CreateHook(allocatorTarget,reinterpret_cast<void*>(&detailFactoryDiagnostic::traceAllocateResult),

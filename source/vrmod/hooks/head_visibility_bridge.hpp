@@ -314,7 +314,7 @@ inline void install(){
     if(!status||!status())throw std::runtime_error("dynamic head shader was not prepared at process launch");
     target=reinterpret_cast<void*>(baseAddress+0xb0a4e);const auto bytes=parsePattern(pattern);
     if(scan(static_cast<const uint8_t*>(target),bytes.size(),bytes)!=std::vector<size_t>{0}||
-       uintptr_t(int64_t(baseAddress+0xb0a53)+read<int32_t>(baseAddress+0xb0a4f))!=baseAddress+0x13f9d40)   // the call's rel32 (the matcher took 0x80db9 to the call itself)
+       uintptr_t(int64_t(baseAddress+0xb0a53)+read<int32_t>(baseAddress+0xb0a4f))!=baseAddress+0x13fa280)   // the call's rel32 (the matcher took 0x80db9 to the call itself)
         throw std::runtime_error("head constant upload signature/target differs");
     // Native 7fd10 contains legacy SSE, with no live upper AVX registers.
     // Reuse camera_stub.asm's tested full GPR/flags/x87/XMM preservation.

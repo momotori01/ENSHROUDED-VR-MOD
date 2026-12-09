@@ -23,7 +23,7 @@ constexpr bool borrowOnly=true;constexpr uintptr_t counterAt=0xb60;
 inline std::atomic<unsigned> borrowed{0},skipped{0};
 // A frame the borrowing does not fit (no owner's list, the counters equal) is left as the game's own - recorded, not failed.
 inline void skip(const char* reason) noexcept {if(skipped.fetch_add(1)<8)try{logFile->event("vfx_transparent_borrow_skipped","\"reason\":"+jsonString(reason));}catch(...){}}
-constexpr uintptr_t rva=0x18d3fe,callerRva=0x18d8f5;
+constexpr uintptr_t rva=0x18d44e,callerRva=0x18d945;
 constexpr const char* pattern="48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57";
 struct Source {
     PairResources* pair=nullptr;uint64_t serial=0;unsigned calls=0;
@@ -87,15 +87,15 @@ using Descriptor=void*(__fastcall*)(void*,void*);
 inline Allocate originalAllocate=nullptr;
 inline Descriptor originalCounter=nullptr,originalResource=nullptr;
 struct Hook{uintptr_t rva,caller;const char* pattern;bool enabled=false;};
-constexpr uintptr_t bindingResourceCaller=0x145aa4;
+constexpr uintptr_t bindingResourceCaller=0x145af4;
 inline std::array<Hook,6> hooks{{
-    {0x50830,0x18a811,"4C 89 4C 24 20 53 48 81 EC A0 00 00 00"},
-    {0xabed0,0x18a944,"8B 42 50 0F 10 42 28 C1 E0 02 89 41 24 48 8B C1 C6 01 08 0F"},
-    {0x1a11b0,0xf53a2,"40 53 48 83 EC 40 48 8B D9 48 81 C2 20 06 00 00 48 8D 4C 24 20 E8 ? ? ? ? C6 03 08"},
+    {0x50830,0x18a861,"4C 89 4C 24 20 53 48 81 EC A0 00 00 00"},
+    {0xabed0,0x18a994,"8B 42 50 0F 10 42 28 C1 E0 02 89 41 24 48 8B C1 C6 01 08 0F"},
+    {0x1a1200,0xf53f2,"40 53 48 83 EC 40 48 8B D9 48 81 C2 20 06 00 00 48 8D 4C 24 20 E8 ? ? ? ? C6 03 08"},
     // 1.0: the draw (View in rbx), "forward_transparent_vfx" (r13) and the bindings' branch (r13) on the VfxView
-    {0x13bd7b,0,"0F 84 ? ? ? ? 48 8B 7C 24 58 48 8D 8D 58 AC"},
-    {0x12b94b,0,"0F 84 ? ? ? ? 48 8D 05 ? ? ? ? 33 D2 41"},
-    {0x145a5f,0,"0F 84 ? ? ? ? 0F 10 05 ? ? ? ? 48 8D 8D"}
+    {0x13bdcb,0,"0F 84 ? ? ? ? 48 8B 7C 24 58 48 8D 8D 58 AC"},
+    {0x12b99b,0,"0F 84 ? ? ? ? 48 8D 05 ? ? ? ? 33 D2 41"},
+    {0x145aaf,0,"0F 84 ? ? ? ? 0F 10 05 ? ? ? ? 48 8D 8D"}
 }};
 inline void fail(const char* reason) noexcept {
     failed=true;try{logFile->event("vfx_transparent_failure","\"reason\":"+jsonString(reason));}catch(...){}
@@ -379,7 +379,7 @@ inline void observeEye(void* graphContext,PairResources& pair,unsigned eye) noex
 // itself while 0x124490 ran (the log showed the right matrix shifted, but these constants are made outside that call).
 // EVR_VFX_PARTICLE_SHIFT=0: as before.
 extern "C" {inline void* evr_vfx_constants_trampoline=nullptr;void evr_vfx_constants_stub();}
-constexpr uintptr_t constantsRva=0x144298;
+constexpr uintptr_t constantsRva=0x1442e8;
 // Build 27063612 (2026-12-02): the frame 0x10 larger here - rbp+0x3fe0 (0x3fd0), the rows rbp+0x4850 (0x4840; 0x1442a5 against 0x1428a5).
 constexpr const char* constantsPattern="48 8D 95 E0 3F 00 00 41 B8 10 09 00 00 E8";
 constexpr size_t constantsRows=0x4850,cameraMatrix=0x520,cameraMatrixFlagged=0x620;

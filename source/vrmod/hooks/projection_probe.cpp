@@ -21,7 +21,7 @@ namespace
 using Convert = void *(__fastcall *)(void *, const void *, float);
 Convert original = nullptr;
 uintptr_t gameBase = 0;
-constexpr uintptr_t targetRva = 0x11bb60, callerRva = 0x12eca6;
+constexpr uintptr_t targetRva = 0x11bbb0, callerRva = 0x12ecf6;
 constexpr const char *patternText = "48 89 5C 24 10 57 48 83 EC 30 0F 29 74 24 20 48 8B FA 0F 28 F2 48 8B D9";
 std::atomic<bool> started{false};
 std::atomic<unsigned> phase{5};
@@ -61,7 +61,7 @@ __declspec(noinline) void * __fastcall convert(void *output, const void *camera,
         {
             std::ostringstream fields;
             fields << "\"phase\":" << step << ",\"descriptor_overridden\":" << (applied ? "true" : "false")
-                   << ",\"caller_rva\":\"0x12eca6\",\"original_type\":" << kind
+                   << ",\"caller_rva\":\"0x12ecf6\",\"original_type\":" << kind
                    << ",\"output_type\":" << (applied ? 3 : kind)
                    << ",\"aspect\":" << values[0] << ",\"near\":" << values[1] << ",\"far\":" << values[2]
                    << ",\"fov\":[" << fov.angleLeft << ',' << fov.angleRight << ',' << fov.angleUp << ',' << fov.angleDown
@@ -119,7 +119,7 @@ extern "C" __declspec(dllexport) DWORD WINAPI EVR_ProbeProjection(void *outputDi
         require(MH_CreateHook(target, reinterpret_cast<void *>(&convert), reinterpret_cast<void **>(&original)), "MH_CreateHook");
         require(MH_EnableHook(target), "MH_EnableHook");
         enabled=true;
-        retainedLog->event("projection_hook_enabled", "\"rva\":\"0x11bb60\",\"pattern\":"+jsonString(patternText)+
+        retainedLog->event("projection_hook_enabled", "\"rva\":\"0x11bbb0\",\"pattern\":"+jsonString(patternText)+
             ",\"mode\":\"bounded_projection_calibration\",\"stereo\":false,\"duration_seconds\":15");
         for (unsigned step=0; step<counts.size(); ++step)
         {
