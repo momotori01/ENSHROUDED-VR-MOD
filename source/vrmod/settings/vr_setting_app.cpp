@@ -785,7 +785,7 @@ void build(){
     g_rbDlssK=control(part(L"BUTTON",L"K",BS_AUTORADIOBUTTON|WS_TABSTOP|WS_GROUP,kRight,g_y+8,80,22,ID_DLSS_K));
     g_rbDlssGame=control(part(L"BUTTON",L"Game",BS_AUTORADIOBUTTON|WS_TABSTOP,kRight+90,g_y+8,80,22,ID_DLSS_GAME));
     next(kRowHeight-16);
-    row(L"Level catch-up for guests (host, experimental)",L"Experimental, may not work yet. When you host: a player who joins your world three or more levels below you is raised to your level - 1. Only the host needs it; works with VR on or off.\n試験中（まだ働かないかもしれない）。ホストの時：3 レベル以上低い人が入ると、ホスト－1 まで上げる（ホストだけ。VR の入・切に関係なし）");
+    row(L"Level catch-up for guests (host, experimental)",L"Experimental, may not work yet. When you host: a player who joins your world three or more levels below you is raised to your level - 1, and gets the shroud roots (and elixir wells' roots) you have and they have not, with the skill points. Only the host needs it; works with VR on or off.\n試験中（まだ働かないかもしれない）。ホストの時：3 レベル以上低い人が入ると、ホスト－1 まで上げる。ホストが持っていて相手が持っていない根（エリクサーの井戸の根も）を、スキルポイントごと渡す（ホストだけ。VR の入・切に関係なし）");
     g_rbLevelOn=control(part(L"BUTTON",L"On",BS_AUTORADIOBUTTON|WS_TABSTOP|WS_GROUP,kRight,g_y+8,80,22,ID_LEVEL_ON));
     g_rbLevelOff=control(part(L"BUTTON",L"Off",BS_AUTORADIOBUTTON|WS_TABSTOP,kRight+90,g_y+8,80,22,ID_LEVEL_OFF));
     next(kRowHeight-16);

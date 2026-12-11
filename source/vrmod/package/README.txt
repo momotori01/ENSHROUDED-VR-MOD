@@ -80,8 +80,10 @@ PLAYING ONLINE
 - Level catch-up for guests - EXPERIMENTAL, it may not work yet (off unless you switch
   it on in "Enshrouded VR setting.exe"):
   when you host, a player who joins your world three or more levels below you is raised
-  to your level - 1, about 15 seconds after joining. Only the host needs the mod and the
-  setting; VR on or off. It does not work on a dedicated server.
+  to your level - 1, about 15 seconds after joining. They also get the shroud roots and
+  the elixir wells' roots your character has and theirs has not, with the skill points,
+  as if they had stood by them (once per character, as in the game). Only the host needs
+  the mod and the setting; VR on or off. It does not work on a dedicated server.
 
 REQUIREMENTS
 - The game version this package was made for (see EnshroudedVR\version.txt). After a

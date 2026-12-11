@@ -5099,6 +5099,7 @@ extern "C" __declspec(dllexport) DWORD WINAPI EVR_AwaitWorld(void* directory){
 }
 
 #include "level_catch_up.hpp"
+#include "root_points_sync.hpp"
 // The level catch-up for guests ([Online] LevelCatchUp; hooks/level_catch_up.hpp): its hooks are put in and stay until the game
 // closes (this copy of the library is pinned). <directory> is the start's log folder; the record is level-catch-up.jsonl.
 extern "C" __declspec(dllexport) DWORD WINAPI EVR_LevelCatchUp(void* directory){
@@ -5115,6 +5116,8 @@ extern "C" __declspec(dllexport) DWORD WINAPI EVR_LevelCatchUp(void* directory){
         if(nt.Signature!=IMAGE_NT_SIGNATURE||nt.FileHeader.TimeDateStamp!=evr::gameBuild::timeDateStamp||nt.OptionalHeader.SizeOfImage!=evr::gameBuild::sizeOfImage)throw std::runtime_error("unsupported loaded executable build");
         require(MH_Initialize(),"level catch-up MH_Initialize");
         levelCatchUp::install();
+        // The host's shroud roots and their skill points for the guests (hooks/root_points_sync.hpp): on its own, so a failure leaves the levels.
+        try{rootPointsSync::install();}catch(const std::exception& e){logFile->event("root_points_failure","\"reason\":"+jsonString(e.what()));}
         return 0;
     }catch(const std::exception& e){
         if(logFile)try{logFile->event("level_catch_up_failure","\"reason\":"+jsonString(e.what()));}catch(...){}
