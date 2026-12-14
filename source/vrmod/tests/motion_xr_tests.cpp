@@ -25,6 +25,10 @@ int main(){try{
         auto sample=input.sample(xr.local,frame.predictedDisplayTime,frame.frame,origin);
         require(sample.frame==n&&sample.predictedTime==frame.predictedDisplayTime&&sample.sessionGeneration==cycle&&sample.originGeneration==origin,"hand sample frame/time/session/origin identity");
         require(sample.focused==(n!=6),"focus loss produces empty motion input");
+        {const auto note=input.profileNote(sample);
+         if(n==1)require(note.find("\"left\":{\"profile\":\"/interaction_profiles/oculus/touch_controller\"")!=std::string::npos&&note.find("\"note\"")==std::string::npos,"controller kind logged at the first focused sample");
+         if(n==2||n==3||n==4||n==6)require(note.empty(),"controller kind not logged again while unchanged or unfocused");
+         if(n==5)require(note.find("valve/index_controller")!=std::string::npos&&note.find("\"right\":{\"profile\":null")!=std::string::npos,"controller kind logged when it changes");}
         if(n==6){require(!sample.hands[0].gripActive&&!sample.hands[1].gripActive&&!sample.hands[0].grab&&!sample.hands[0].primaryPressed&&!sample.hands[1].secondaryPressed,"no stale hands on focus loss");require(!input.vibrate(0,.5f,20000000),"no haptic without focus");}
         else for(unsigned h=0;h<2;h++){
           const auto& v=sample.hands[h];bool active=!(n==5&&h==1),tracked=active&&!(n==4&&h==1);

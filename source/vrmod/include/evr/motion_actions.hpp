@@ -42,6 +42,8 @@ class Actions {
     // grip, so the old boolean binding fired on its own). As in the user's EDF6VR: the Index force sensor decides where
     // it exists (press 0.30 / release 0.10), otherwise squeeze value or click (press 0.75 / release 0.45).
     std::array<bool,2> gripHeld{};
+    // profileNote: what the log was last told of each hand's controller kind
+    std::array<bool,2> profileTold{};std::array<XrPath,2> profileSeen{};unsigned profileNotes=0;
     // Optional grip orientation trim (2026-10-09 real device): a natural hold of a real controller points the grip -Z
     // (pinky->thumb tube) almost straight up, while the hand/weapon calibration and the Mock fixtures treat a forward
     // tube as the natural hold, so hands and weapons looked ~60-90 degrees off. The user's EDF6VR settles the same with
@@ -206,6 +208,22 @@ public:
         if(!n||n>XR_MAX_PATH_LENGTH)throw std::runtime_error("invalid motion profile length");std::vector<char> result(n);
         check(xrPathToString(instance,p,n,&n,result.data()),"motion profile text");return result.data();
     }
+    // The controller kind the runtime gave each hand, for the log: on the first focused sample and whenever it changes
+    // (2026-12-14: a StrandXR player's controllers gave the mod nothing at all - whether the runtime chose none of the four
+    // kinds the mod asks for, or chose one and sent no pose, was not in the log). Fields of one JSON event, or empty.
+    std::string profileNote(const HandFrame& f){
+        if(!f.focused||profileNotes>=64)return {};
+        bool changed=false;for(unsigned h=0;h<2;h++)changed=changed||!profileTold[h]||profileSeen[h]!=f.hands[h].profile;
+        if(!changed)return {};
+        std::string o="\"frame\":"+std::to_string(f.frame);
+        for(unsigned h=0;h<2;h++){const auto& v=f.hands[h];profileTold[h]=true;profileSeen[h]=v.profile;
+            std::string name;try{name=profileName(v.profile);}catch(const std::exception&){name="?";}
+            o+=std::string(h?",\"right\":":",\"left\":")+"{\"profile\":"+(v.profile?"\""+name+"\"":std::string("null"))+
+               ",\"grip_active\":"+(v.gripActive?"true":"false")+",\"grip_flags\":"+std::to_string(v.gripFlags)+
+               ",\"aim_active\":"+(v.aimActive?"true":"false")+",\"trigger_active\":"+(v.triggerActive?"true":"false")+"}";}
+        if(!f.hands[0].profile&&!f.hands[1].profile)o+=",\"note\":\"no hand has a controller of the kinds the mod asks for (Touch, Index, Vive, WMR)\"";
+        ++profileNotes;return o;
+    }
     bool vibrate(unsigned hand,float amplitude,XrDuration duration){
         if(hand>=2||!std::isfinite(amplitude)||amplitude<0||amplitude>1||duration<=0||duration>100000000)
             throw std::invalid_argument("motion haptic must be a bounded finite pulse <=100ms");
@@ -225,7 +243,8 @@ public:
         bool ok=true;if(attached)for(unsigned h=0;h<2;h++)ok=stop(h)&&ok;
         if(xrDestroySpace)for(auto* collection:{&gripSpaces,&aimSpaces})for(auto& space:*collection)if(space){ok=XR_SUCCEEDED(xrDestroySpace(space))&&ok;space=XR_NULL_HANDLE;}
         if(set&&xrDestroyActionSet){ok=XR_SUCCEEDED(xrDestroyActionSet(set))&&ok;set=XR_NULL_HANDLE;}
-        instance=XR_NULL_HANDLE;session=XR_NULL_HANDLE;attached=focused=false;canHaptic={};gripHeld={};lastFrame=0;lastTime=0;unsupportedProfiles.clear();return ok;
+        instance=XR_NULL_HANDLE;session=XR_NULL_HANDLE;attached=focused=false;canHaptic={};gripHeld={};lastFrame=0;lastTime=0;unsupportedProfiles.clear();
+        profileTold={};profileSeen={};profileNotes=0;return ok;
     }
 };
 #undef EVR_MOTION_FUNCTIONS

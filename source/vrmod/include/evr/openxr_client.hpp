@@ -621,6 +621,13 @@ class OpenXrClient : private OpenXrDispatch
         log.event("runtime", "\"name\":" + jsonString(props.runtimeName) +
                                  ",\"version\":" + std::to_string(props.runtimeVersion) +
                                  ",\"binding\":" + jsonString(extension));
+        {   // What the runtime offers (2026-12-14: a runtime gave the mod no controller at all; its extensions tell what kind of
+            // hands or controllers it can describe, e.g. hand interaction profiles the mod does not ask for yet).
+            std::string names = "[";
+            for (size_t k = 0; k < extensions.size(); ++k)
+                names += (k ? "," : "") + jsonString(extensions[k].extensionName);
+            log.event("runtime_extensions", "\"count\":" + std::to_string(extensions.size()) + ",\"names\":" + names + "]");
+        }
         XrSystemGetInfo si{XR_TYPE_SYSTEM_GET_INFO};
         si.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
         xrCheck(xrGetSystem(instance, &si, &system), "xrGetSystem");

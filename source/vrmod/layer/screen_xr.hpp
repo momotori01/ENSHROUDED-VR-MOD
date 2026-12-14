@@ -309,6 +309,7 @@ inline void letGo() noexcept {
 inline Mark controllers(LiveNativeXr& live,const OpenXrFrameSnapshot& snapshot){
     Mark mark;if(!live.hands)return mark;
     const auto hands=live.hands->sample(live.xr->local,snapshot.predictedDisplayTime,snapshot.frame,1);
+    if(const auto note=live.hands->profileNote(hands);!note.empty())live.log->event("controller_profile",note);
     const HWND h=gameWindow();RECT client{};
     if(!hands.focused||!h||!GetClientRect(h,&client)||client.right<=0||client.bottom<=0){letGo();return mark;}
     // No look at the system's cursor here. The game hides it while the pad is its device - which it is after a VR

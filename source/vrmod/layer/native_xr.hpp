@@ -935,7 +935,10 @@ int createLiveNativeXr(VkInstance instance,VkPhysicalDevice physical,VkDevice de
                 if(const auto t=std::getenv("EVR_GRIP_TRIM");t&&*t){float y=0,p=0,r=0;char extra=0;
                     if(std::sscanf(t,"%f,%f,%f%c",&y,&p,&r,&extra)!=3)throw std::runtime_error("EVR_GRIP_TRIM must be yaw,pitch,roll degrees");
                     state->hands->setGripTrim(y,p,r);trim=t;}
-                state->log->event("native_motion_opened","\"generation\":"+std::to_string(state->generation)+",\"grip_trim_degrees\":"+jsonString(trim));
+                // unsupported_profiles: the controller kinds the runtime refused when the mod asked for them (2026-12-14)
+                std::string refused="[";for(size_t k=0;k<state->hands->unsupportedProfiles.size();++k)refused+=(k?",":"")+jsonString(state->hands->unsupportedProfiles[k]);
+                state->log->event("native_motion_opened","\"generation\":"+std::to_string(state->generation)+",\"grip_trim_degrees\":"+jsonString(trim)+
+                    ",\"unsupported_profiles\":"+refused+"]");
             }
             liveNativeXr=std::move(state);
             // Opt-in ordering diagnostic (EVR_QUEUE_TRACE_LIVE=N, N<=4096): arm the bounded queue
@@ -1013,7 +1016,8 @@ extern "C" __declspec(dllexport) int evrBeginNativeXr(VkInstance instance,VkPhys
             // the hands' sample needs a time after the last one; a game frame begun right after the refresh thread's own frames,
             // or the runtime's time after them, may not be (2026-10-23: that ended the session on the headset)
             if(state.hands){const XrTime handTime=std::max<XrTime>(snapshot.predictedDisplayTime,state.lastHandTime+1);state.lastHandTime=handTime;
-                frame->hands=state.hands->sample(state.xr->local,handTime,snapshot.frame,1);}
+                frame->hands=state.hands->sample(state.xr->local,handTime,snapshot.frame,1);
+                if(const auto note=state.hands->profileNote(frame->hands);!note.empty())state.log->event("controller_profile",note);}
             frame->frame=snapshot.frame;frame->time=snapshot.predictedDisplayTime;pipelineCensus::frameNow=snapshot.frame;
             frame->headFlags=flags;frame->sessionGeneration=state.generation;
             if(snapshot.shouldRender&&(flags&3)==3){
