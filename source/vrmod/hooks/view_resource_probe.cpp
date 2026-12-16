@@ -333,7 +333,7 @@ unsigned desktopCompareSequence=0;
 // menu tests after desktop skip has started at 120 pairs).
 uint32_t controllerFixtureArmPair=30;
 constexpr uint32_t desktopSkipWarmupPairs=120;
-constexpr uintptr_t emptyRenderResultRva=0x1406690;
+constexpr uintptr_t emptyRenderResultRva=0x14066d0;
 uint64_t desktopSkipCandidates=0,desktopSkipped=0,desktopRendered=0;
 // Opt-in desktop discard (world-desktop-discard.txt): the original View renders normally (shared updates, VFX
 // simulation, borrowed lights/particles stay intact) but its result is replaced by the empty result, so c3ab7 does
@@ -974,15 +974,15 @@ void configureControllerFixture(const std::filesystem::path& path,unsigned durat
             if(!flag||!flag.eof()||(value!="EVR_CONTROLLER_NEUTRAL_1"&&!controllerUiFixture::menuRequested&&!controllerUiFixture::motionRequested&&!controllerUiFixture::attackRequested&&!controllerUiFixture::motionAttackRequested&&!controllerUiFixture::gestureRequested&&!controllerUiFixture::equipmentRequested&&!controllerUiFixture::guardRequested&&!controllerUiFixture::liveRequested)||duration<((controllerUiFixture::motionRequested||controllerUiFixture::attackRequested)?20u:controllerUiFixture::tabsRequested?30u:controllerUiFixture::menuRequested?15u:10u))throw std::runtime_error("invalid controller fixture");
             for(const auto& check:std::array<std::pair<uintptr_t,const char*>,3>{{
                 // 1.0: the rescan's prologue was compiled differently; the store of the rescan flag ([[rcx+48]+28] = 1) is the same.
-                {0xfdc3f0,"40 55 56 57 48 8D 6C 24 B9 48 81 EC 00 01 00 00 0F B6 02 48"},
-                {0xfdccf5,"48 8B 41 48 C6 40 28 01 B0 01"},
-                {0xfd469b,"80 79 28 00 48 8B E9"}}}){
+                {0xfdc4c0,"40 55 56 57 48 8D 6C 24 B9 48 81 EC 00 01 00 00 0F B6 02 48"},
+                {0xfdcdc5,"48 8B 41 48 C6 40 28 01 B0 01"},
+                {0xfd476b,"80 79 28 00 48 8B E9"}}}){
                 const auto bytes=parsePattern(check.second);
                 if(scan(reinterpret_cast<const uint8_t*>(baseAddress+check.first),bytes.size(),bytes)!=std::vector<size_t>{0})
                     throw std::runtime_error("native hotplug/rescan signature differs");
             }
-            /* 1.0: the table is at 0xfdcd18 (build 27063612; the matcher took 0xfdcd17, one byte before) */ if(read<uint32_t>(baseAddress+0xfdcd18+15*4)!=0xfdccf5)throw std::runtime_error("native hotplug event20 dispatch changed");
-            controllerUiFixture::nativeDeviceEvent=reinterpret_cast<controllerUiFixture::RescanFn>(baseAddress+0xfdc3f0);
+            /* 1.0: the table is at 0xfdcde8 (build 27063612; the matcher took 0xfdcde7, one byte before) */ if(read<uint32_t>(baseAddress+0xfdcde8+15*4)!=0xfdcdc5)throw std::runtime_error("native hotplug event20 dispatch changed");
+            controllerUiFixture::nativeDeviceEvent=reinterpret_cast<controllerUiFixture::RescanFn>(baseAddress+0xfdc4c0);
         }
 
     controllerUiFixture::armed=!world;
@@ -1018,7 +1018,7 @@ namespace eyeExposure {
 using Update=uint64_t(__fastcall*)(void*,void*,void*,void*,void*);
 inline Update original=nullptr;inline bool enabled=false;
 inline std::atomic<uintptr_t> source{0},target{0};inline std::atomic<uint64_t> shared{0};inline std::atomic<bool> failed{false};
-constexpr uintptr_t rva=0xa61db0,caller=0x13073f;
+constexpr uintptr_t rva=0xa61e80,caller=0x13073f;
 constexpr const char* pattern="48 8B C4 57 48 81 EC D0 00 00 00 80 B9 60 04 00 00 00";
 // 1.0 (Hotfix 1.0.0.1, 0xa4c450 against June's 0x962760): the result is eight values from +0x3c - the exposure (+0x3c,
 // and +0x40, the same value when the game adapts), its inverse +0x44, +0x48..+0x50 (written before), and the previous
@@ -1212,10 +1212,10 @@ void setupFeatures(uintptr_t scene,uintptr_t wrapper,uintptr_t view,uint32_t fea
     alignas(16) std::array<uint8_t,32> allocator{};
     bool initialized=false;
     try {
-        reinterpret_cast<BuilderInit>(baseAddress+0x1217860)(builder.bytes.data(),reinterpret_cast<void *>(read<uintptr_t>(renderer+layout::rendererBuilder)),read<uint8_t>(wrapper+8));
+        reinterpret_cast<BuilderInit>(baseAddress+0x1217ab0)(builder.bytes.data(),reinterpret_cast<void *>(read<uintptr_t>(renderer+layout::rendererBuilder)),read<uint8_t>(wrapper+8));
         initialized=true;
         if(!pool)throw std::runtime_error("private feature memory pool missing");
-        reinterpret_cast<PoolInit>(baseAddress+0x1218380)(allocator.data(),builder.bytes.data(),pool,0,0);
+        reinterpret_cast<PoolInit>(baseAddress+0x12185d0)(allocator.data(),builder.bytes.data(),pool,0,0);
         std::array<void *,2> context{allocator.data(),nullptr};
         reinterpret_cast<Setup>(baseAddress+0x107240)(reinterpret_cast<void *>(view),&features,reinterpret_cast<const void*>(wrapper+layout::ownerSettings),context.data());
         // d43e0 borrows these two SSR objects from the global Renderer. Replace
@@ -1243,19 +1243,19 @@ void setupFeatures(uintptr_t scene,uintptr_t wrapper,uintptr_t view,uint32_t fea
                 ",\"object\":"+hex(candidate)+",\"original\":"+hex(borrowed));
         }
         std::array<uint8_t,32> status{}; status[0]=0xff;
-        reinterpret_cast<Commit>(baseAddress+0x121f320)(builder.bytes.data(),status.data(),&group,reinterpret_cast<void *>(read<uintptr_t>(renderer+layout::rendererMemory)));
+        reinterpret_cast<Commit>(baseAddress+0x121f570)(builder.bytes.data(),status.data(),&group,reinterpret_cast<void *>(read<uintptr_t>(renderer+layout::rendererMemory)));
         if(status[0])throw std::runtime_error("native feature allocation error "+std::to_string(status[0]));
         if(!std::all_of(builder.guard.begin(),builder.guard.end(),[](uint8_t v){return v==0xa5;}) || read<uint32_t>(view+0x10)!=features)
             throw std::runtime_error("feature allocator guard/mask mismatch");
-        reinterpret_cast<Destroy>(baseAddress+0x1218660)(builder.bytes.data());initialized=false;
+        reinterpret_cast<Destroy>(baseAddress+0x12188b0)(builder.bytes.data());initialized=false;
         logFile->event("native_view_features_initialized","\"view\":"+hex(view)+",\"features\":"+std::to_string(features)+",\"memory_group\":"+std::to_string(group));
-    } catch(...) { if(initialized)reinterpret_cast<Destroy>(baseAddress+0x1218660)(builder.bytes.data());throw; }
+    } catch(...) { if(initialized)reinterpret_cast<Destroy>(baseAddress+0x12188b0)(builder.bytes.data());throw; }
 }
 void releaseGroup(uintptr_t scene,uint32_t &group) {
     if(!group)return;
     using ReleaseGroup=void (__fastcall *)(void *,uint32_t *);
     const auto renderer=read<uintptr_t>(scene+layout::sceneRenderer);
-    reinterpret_cast<ReleaseGroup>(baseAddress+0x121dec0)(reinterpret_cast<void *>(read<uintptr_t>(renderer+layout::rendererMemory)),&group);
+    reinterpret_cast<ReleaseGroup>(baseAddress+0x121e110)(reinterpret_cast<void *>(read<uintptr_t>(renderer+layout::rendererMemory)),&group);
 }
 template<class T,size_t N> void put(std::array<uint8_t,N> &bytes,size_t offset,T value) {
     if(offset+sizeof(T)>N)throw std::runtime_error("private owner field range");
@@ -1324,7 +1324,7 @@ template<class Function> auto withNativeQueues(uintptr_t view,Function function)
             logFile->event("native_queue_table_dump","\"platform\":"+hex(platform)+",\"bytes\":"+std::to_string(got)+",\"count\":"+std::to_string(count));}catch(...){}
         throw std::runtime_error("native queue table invalid");}
     using TryLock=bool (__fastcall *)(void*);
-    const auto tryLock=reinterpret_cast<TryLock>(baseAddress+0x8bf330);
+    const auto tryLock=reinterpret_cast<TryLock>(baseAddress+0x8bf3c0);
     struct Lease{std::vector<volatile LONG*> held;
         void release(){for(auto i=held.rbegin();i!=held.rend();++i)InterlockedExchange(*i,0);held.clear();}
         ~Lease(){release();}} lease;
@@ -1987,7 +1987,7 @@ void recordPair(PairResources &pair,void* context,void* parameters,void* target)
         if(!read<uintptr_t>(reinterpret_cast<uintptr_t>(pair.targets[eye].data()))){
         auto eyeDescriptor=descriptor;
         if(runtimeEyes()){put<uint32_t>(eyeDescriptor,4,eyeWidth(eye));put<uint32_t>(eyeDescriptor,8,eyeHeight(eye));}
-        reinterpret_cast<TextureCreate>(baseAddress+0x1054940)(pair.targets[eye].data(),reinterpret_cast<void*>(pair.graph),eyeDescriptor.data());
+        reinterpret_cast<TextureCreate>(baseAddress+0x1054a10)(pair.targets[eye].data(),reinterpret_cast<void*>(pair.graph),eyeDescriptor.data());
         const auto handle=reinterpret_cast<uintptr_t>(pair.targets[eye].data());
         if(read<uintptr_t>(handle)!=pair.graph)throw std::runtime_error("calibration target allocation failed");
         const auto ownedIndex=read<uint16_t>(handle+8);
@@ -2010,7 +2010,7 @@ void recordPair(PairResources &pair,void* context,void* parameters,void* target)
         VkDebugUtilsObjectNameInfoEXT naming{VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT};
         naming.objectType=VK_OBJECT_TYPE_IMAGE;naming.objectHandle=read<uint64_t>(texture+0x30);naming.pObjectName=name.c_str();
         if(nameImage&&nameImage(device,&naming)!=VK_SUCCESS)throw std::runtime_error("calibration target naming failed");
-        reinterpret_cast<TextureImport>(baseAddress+0x1054ba0)(pair.aliases[eye].data(),reinterpret_cast<void*>(pair.graph),reinterpret_cast<void*>(texture),0,&sync);
+        reinterpret_cast<TextureImport>(baseAddress+0x1054c70)(pair.aliases[eye].data(),reinterpret_cast<void*>(pair.graph),reinterpret_cast<void*>(texture),0,&sync);
         const auto alias=reinterpret_cast<uintptr_t>(pair.aliases[eye].data());
         if(read<uintptr_t>(alias)!=pair.graph||(read<uint32_t>(alias+8)&0x06000000)!=0x04000000)throw std::runtime_error("calibration import flags mismatch");
         std::memcpy(pair.targetArguments[eye].data(),pair.aliases[eye].data(),16);
@@ -2475,8 +2475,8 @@ void __fastcall destroyOwner(void* ownerAddress){
             logFile->event("calibration_scene_disposal_begin","\"scene\":"+hex(scene)+",\"frame_idle_forced\":false,\"world_left_while_drawing\":"+(leftWhileDrawing?"true":"false"));
             if(worldNativeDiagnostic)worldSharedDiagnostic::snapshot("before_private_disposal",scene);
             using Release=void (__fastcall *)(void*,void*);
-            for(auto& alias:pair->aliases)reinterpret_cast<Release>(baseAddress+0x1056a20)(reinterpret_cast<void*>(pair->graph),alias.data());
-            for(auto& handle:pair->targets)reinterpret_cast<Release>(baseAddress+0x1056a20)(reinterpret_cast<void*>(pair->graph),handle.data());
+            for(auto& alias:pair->aliases)reinterpret_cast<Release>(baseAddress+0x1056af0)(reinterpret_cast<void*>(pair->graph),alias.data());
+            for(auto& handle:pair->targets)reinterpret_cast<Release>(baseAddress+0x1056af0)(reinterpret_cast<void*>(pair->graph),handle.data());
             cullingHistory::release(pair->history);
             dispose(scene,pair->created[1],pair->privateSsr[1]);dispose(scene,pair->created[0],pair->privateSsr[0]);
             releasePrivateOwner(scene,pair->owners[1]);releasePrivateOwner(scene,pair->owners[0]);
@@ -2745,8 +2745,8 @@ void probe(void *viewPointer,void* context,void* parameters,void* target) noexce
         if(state->recorded){selectView(scene,previous);state->failed=true;retainedPair.store(state.release(),std::memory_order_release);restore=false;}
         else if(state->graph){
             using Release=void (__fastcall *)(void*,void*);
-            for(auto& alias:state->aliases)if(read<uintptr_t>(reinterpret_cast<uintptr_t>(alias.data()))==state->graph)reinterpret_cast<Release>(baseAddress+0x1056a20)(reinterpret_cast<void*>(state->graph),alias.data());
-            for(auto& handle:state->targets)if(read<uintptr_t>(reinterpret_cast<uintptr_t>(handle.data()))==state->graph)reinterpret_cast<Release>(baseAddress+0x1056a20)(reinterpret_cast<void*>(state->graph),handle.data());
+            for(auto& alias:state->aliases)if(read<uintptr_t>(reinterpret_cast<uintptr_t>(alias.data()))==state->graph)reinterpret_cast<Release>(baseAddress+0x1056af0)(reinterpret_cast<void*>(state->graph),alias.data());
+            for(auto& handle:state->targets)if(read<uintptr_t>(reinterpret_cast<uintptr_t>(handle.data()))==state->graph)reinterpret_cast<Release>(baseAddress+0x1056af0)(reinterpret_cast<void*>(state->graph),handle.data());
         }
         if(restore) { cullingHistory::release(state->history);dispose(scene,created[1],state->privateSsr[1]);dispose(scene,created[0],state->privateSsr[0]);
             if(initializeResolution) {releasePrivateOwner(scene,owners[1]);releasePrivateOwner(scene,owners[0]);}
@@ -3831,7 +3831,7 @@ extern "C" __declspec(dllexport) DWORD WINAPI EVR_ProbeViewResources(void *direc
         }
         if(hits!=std::vector<uintptr_t>{renderRva})throw std::runtime_error("render signature missing/ambiguous");
         if(preparedSessionProbe||liveXr){const auto bytes=parsePattern("33 D2 41 B8 00 00 00 80 8B 01 90 85 C0 75");
-            if(scan(base+0x8bf330,bytes.size(),bytes)!=std::vector<size_t>{0})throw std::runtime_error("native queue lock signature changed");}
+            if(scan(base+0x8bf3c0,bytes.size(),bytes)!=std::vector<size_t>{0})throw std::runtime_error("native queue lock signature changed");}
         if(useRecordedXr){
             std::ifstream input(calibrationDirectory/"recorded-xr.txt");recordedXr=diagnostic::RecordedXr::read(input);
             calibrationFrames=uint32_t(recordedXr.frames.size());
@@ -3850,13 +3850,13 @@ extern "C" __declspec(dllexport) DWORD WINAPI EVR_ProbeViewResources(void *direc
                 {0x107240,"48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 54 41 56 41 57 48 83 EC 50 48 8B 41 08 4C 8D 25 ? ? ? ? 4D 8B F1 4D 8B F8"},
                 {0x17f310,"48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 55 48 8B EC 48 83 EC 60 48 8B 01 48 8B FA 41 B1 08 C6 44 24 20 00 BA B8 04 00 00 41 B8 08 00"},
                 {0x180290,"48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B 59 10 48 8D 91 70"},
-                {0x1217860,"48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B DA 48 8B F9 E8 ? ? ? ? 45 33 E4 48 8D 05 0F"},
-                {0x1218380,"48 89 5C 24 10 57 48 83 EC 40 48 89 11 48"},
-                {0x121c940,"48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 30 48 8B DA 48 8B F9 48 83"},
-                {0x121da10,"40 53 57 48 83 EC 28 8B 1A 48 8B F9 44 8B C3"},
-                {0x121f320,"4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 55 53 57 41 56 48"},
-                {0x1218660,"48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F9 45 33 C0 48 81 C1 50 01 00 00 33 D2 E8"},
-                {0x121dec0,"48 8B C4 55 53 57 41 57 48 8D 68 A1"}};
+                {0x1217ab0,"48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B DA 48 8B F9 E8 ? ? ? ? 45 33 E4 48 8D 05 0F"},
+                {0x12185d0,"48 89 5C 24 10 57 48 83 EC 40 48 89 11 48"},
+                {0x121cb90,"48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 30 48 8B DA 48 8B F9 48 83"},
+                {0x121dc60,"40 53 57 48 83 EC 28 8B 1A 48 8B F9 44 8B C3"},
+                {0x121f570,"4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 55 53 57 41 56 48"},
+                {0x12188b0,"48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F9 45 33 C0 48 81 C1 50 01 00 00 33 D2 E8"},
+                {0x121e110,"48 8B C4 55 53 57 41 57 48 8D 68 A1"}};
             for(const auto &entry:featureSites) {const auto bytes=parsePattern(entry.second);
                 if(scan(base+entry.first,bytes.size(),bytes)!=std::vector<size_t>{0})throw std::runtime_error("feature signature changed at "+hex(entry.first));}
         }
@@ -3871,7 +3871,7 @@ extern "C" __declspec(dllexport) DWORD WINAPI EVR_ProbeViewResources(void *direc
                scan(base+0xf6c70,cleanup.size(),cleanup)!=std::vector<size_t>{0})throw std::runtime_error("resolution lifecycle signature changed");
         }
         if(renderCalibration){
-            const std::pair<uintptr_t,const char*> sites[]={{0x1054940,"48 89 5C 24 20 55 56 41 56 48 83 EC 40 4D"},{0x1054ba0,"40 55 56 57 41 56 41 57 48 8D 6C 24 D1 48 81 EC"},{0x1056a20,"48 8B C4 55 57 48 81 EC 88 00"}};
+            const std::pair<uintptr_t,const char*> sites[]={{0x1054a10,"48 89 5C 24 20 55 56 41 56 48 83 EC 40 4D"},{0x1054c70,"40 55 56 57 41 56 41 57 48 8D 6C 24 D1 48 81 EC"},{0x1056af0,"48 8B C4 55 57 48 81 EC 88 00"}};
             for(const auto& entry:sites){auto bytes=parsePattern(entry.second);if(scan(base+entry.first,bytes.size(),bytes)!=std::vector<size_t>{0})throw std::runtime_error("calibration signature changed");}
             const auto captureRequest=calibrationDirectory/"world-final-capture.txt";
             if(std::filesystem::exists(captureRequest)){

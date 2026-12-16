@@ -1,0 +1,15 @@
+{
+  "steam_build_id": "27410447",
+  "exe_sha256": "189a2b130a91ebcd87a5735c48e54ec6f6e29f8c91db6d49c3fece672add8478",
+  "allow_render_hooks": false,
+  "status": "Enshrouded build 27410447 (2026-12-16 08:16, enshrouded.exe and enshrouded.kfc): the hooks' addresses carried from build 27234833 with tools/shift_rematch.py and, where it could not, by their bytes",
+  "camera_probe": {
+    "enabled": false,
+    "disabled_reason": "2026-09-12: hardware single-step escaped debugger and reached game crash handler; use offline dump or non-debug observation",
+    "rva": "(not re-matched for this build; the camera probe is off)",
+    "pattern": "48 8B 5C 24 68 48 8D 95 48 01 00 00",
+    "query_stack_offset": "0x50",
+    "query_pointer_count": 10,
+    "sample_bytes_per_component": 192
+  }
+}

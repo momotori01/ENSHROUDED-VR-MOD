@@ -5,7 +5,7 @@ namespace motionTargets {
 using Prepare=uintptr_t(__fastcall*)(void*,void*,uint32_t);
 inline Prepare original=nullptr;inline bool enabled=false;
 inline std::atomic<bool> accepting{false};inline std::atomic<unsigned> callbacks{0},samples{0},failures{0};
-constexpr uintptr_t rva=0x9ce800,callerRva=0x3f9fa1;
+constexpr uintptr_t rva=0x9ce8d0,callerRva=0x3f9fa1;
 constexpr const char* pattern="48 89 5c 24 10 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 60";
 struct Candidate{double distance=0;std::string fields;};
 struct Scan{uintptr_t bitmap=0,keys=0,values=0;uint64_t capacity=0,cursor=0;unsigned health=0,current=0,found=0,skipped=0;nativeAttributes::Attribute healthAttribute;nativeImpactComponents::ComponentType healthType;uint64_t started=0;std::vector<Candidate> nearest;bool complete=false;};

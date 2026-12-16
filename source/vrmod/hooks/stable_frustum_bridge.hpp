@@ -2,7 +2,7 @@ namespace stableFrustumBridge {
 using Build=bool(__fastcall*)(void*,const void*,const void*);
 inline Build original=nullptr;
 inline bool enabled=false;
-constexpr uintptr_t rva=0xf8c890;
+constexpr uintptr_t rva=0xf8c960;
 constexpr std::array<uintptr_t,2> callers{0x12f442,0x12f45c};   // 1.0 (June 0xf9226, 0xf9240: not remapped by the matcher)
 constexpr const char* pattern="48 89 5C 24 08 48 89 74 24 10 57 48 81 EC A0 00 00 00 0F 57 C0 0F 57 C9 48 8B DA 0F 29 44 24 20 48 8B";
 inline bool observeEyes=false,stabilizeEyes=false;

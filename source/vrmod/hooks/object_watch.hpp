@@ -12,7 +12,7 @@ struct Target{uintptr_t rva;const char* pattern;unsigned arg;uint32_t bytes;cons
 // 18ae90 (fog readiness predicate) is owned by world_ready_probe.hpp and is not watched.
 inline std::array<Target,7> targets{{
     {0x1a2f3d,"48 8B C4 4C 89 40 18 55 53 56 57 41",1,0x83e0,"fog_world_19d9b0"},
-    {0x1c0b30,"4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 28 98 FF FF B8 E8 68 00 00 E8 C3 96 1B",1,0x83e0,"fog_view_192e70"},
+    {0x1c0b30,"4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 28 98 FF FF B8 E8 68 00 00 E8 23 99 1B",1,0x83e0,"fog_view_192e70"},
     {0x195dc0,"48 89 5C 24 08 57 48 83 EC 40 0F 10",1,0x83e0,"fog_190a20"},
     {0x1bf000,"48 85 C9 ? ? 48 8B 41 08 48 83 B8",0,0x83e0,"fog_1917d0"},
     {0x1be360,"48 83 EC 58 0F 10 82 70 01 00 00 4C",1,0x83e0,"fog_190b50"},

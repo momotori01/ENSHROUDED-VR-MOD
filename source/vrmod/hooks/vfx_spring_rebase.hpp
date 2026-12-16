@@ -28,7 +28,7 @@
 namespace vfxSpringRebase {
 using Upload=void*(__fastcall*)(void*,void*,void*,void*);
 inline Upload original=nullptr;inline bool enabled=false;inline std::atomic<bool> failed{false};
-constexpr uintptr_t rva=0x1059a10,callerRva=0x1a436e;
+constexpr uintptr_t rva=0x1059ae0,callerRva=0x1a436e;
 constexpr const char* pattern="48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 81 EC 90 00 00 00 49 8B E9 49 8B";
 constexpr const char* callerPattern="44 39 83 68 07 00 00";   // 19ee29: cmp dword ptr [rbx+768], r8d (the copy loop's count)
 constexpr uintptr_t callerPatternAt=0x1a4389;

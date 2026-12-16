@@ -3,7 +3,7 @@ namespace downloadFeedbackDiagnostic {
 using Copy=void*(__fastcall*)(void*,void*,void*,void*,const void*);
 inline Copy original=nullptr;
 inline bool enabled=false;
-constexpr uintptr_t rva=0x1057020;
+constexpr uintptr_t rva=0x10570f0;
 constexpr std::array<uintptr_t,5> callers{0x2a49e,0x200eb2,0x7cece,0x7ea71,0x181271};
 struct Slot {uint64_t inFlight=0,completed=0;};
 struct Snapshot {
@@ -66,7 +66,7 @@ inline void install(){
     if(MH_CreateHook(reinterpret_cast<void*>(target),reinterpret_cast<void*>(&copy),reinterpret_cast<void**>(&original))!=MH_OK||
         MH_EnableHook(reinterpret_cast<void*>(target))!=MH_OK)throw std::runtime_error("download feedback observer hook failed");
     enabled=true;
-    logFile->event("download_feedback_hook_enabled","\"rva\":\"0x1057020\",\"changes_native_results\":false,\"private_water_routing\":"+std::string(privateWaterFeedback?"true":"false"));
+    logFile->event("download_feedback_hook_enabled","\"rva\":\"0x10570f0\",\"changes_native_results\":false,\"private_water_routing\":"+std::string(privateWaterFeedback?"true":"false"));
 }
 inline void disable() noexcept {
     if(!enabled)return;

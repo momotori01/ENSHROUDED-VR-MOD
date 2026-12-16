@@ -13,7 +13,7 @@ std::array<Entry,5> entries{{
     {0x49f20,0x12e2d7,"48 89 5C 24 08 48 89 74 24 10 57 48 81 EC A0 00 00 00 48 8B F9 48 85 C9"},
     {0x1b7980,0x12e2f0,"40 53 48 83 EC 40 48 8B 19 48 8D 4C 24 20 44 8B"},
     {0x1f2a50,0x12e309,"40 53 48 83 EC 40 48 85 C9 0F 84 ? ? ? ? 48"},
-    {0xa61c00,0x12e31e,"0F B6 81 FC 00 00 00 C3"}}};
+    {0xa61cd0,0x12e31e,"0F B6 81 FC 00 00 00 C3"}}};
 struct Observation {size_t entry=0;uintptr_t object=0;bool result=false;};
 struct Scope {std::array<Observation,8> observations{};size_t count=0;bool overflow=false;};
 thread_local Scope* current=nullptr;

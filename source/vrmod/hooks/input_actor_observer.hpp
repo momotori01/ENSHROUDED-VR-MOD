@@ -103,7 +103,7 @@ inline bool motionObserverRequested=false;inline uint64_t motionNumber=0;
 // root camera resolved (the player's render component's). Set by view_resource_probe.cpp.
 inline void (*clientWorldTicks)(uintptr_t world,uint32_t entity)=nullptr;inline std::atomic<uint64_t> clientTicks{0};
 inline std::mutex motionMutex;inline game::BodyMotionSample motionLatest;
-constexpr uintptr_t rva=0x9c93e0,callerRva=0x2e6d33;
+constexpr uintptr_t rva=0x9c94b0,callerRva=0x2e6d33;
 // 1.0: the final actor query is 0x170 bytes at the caller's rsp+0x80 (0xb0 at +0xb0). PlayerInput (slot 4) and Actor (9) as
 // before, ActorInput 15 (11), PlayerState 33 (17), gravity 2 (query census, Mock game-20261016-074759: the ECS type names).
 constexpr uint32_t actorQueryBytes=0x170;constexpr uintptr_t actorQueryAt=0x80;

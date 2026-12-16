@@ -76,7 +76,7 @@ inline std::atomic<uintptr_t> clientConsumer{0};
 // host's own); a guest's parry is decided by the host's game. EVR_PARRY_RELAX=0: the game's rules only.
 inline bool relax=true;inline bool relaxHooked=false;
 constexpr uint64_t relaxAfterSwingMs=200,opportunityFreshMs=80,relaxedTargetMs=500;
-constexpr uintptr_t flagTestRva=0x220ae0,candidateRva=0x3c0d70,entityRva=0x9b9370;
+constexpr uintptr_t flagTestRva=0x220ae0,candidateRva=0x3c0d70,entityRva=0x9b9440;
 constexpr const char* flagTestPattern="4C 8B C1 0F B6 CA BA 01 00 00 00 48 D3 E2 41 F6 80 B1 01 00 00 01";
 constexpr const char* candidatePattern="48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 70 48 8B F2 49 8B F9 B2 04";
 constexpr const char* entityPattern="40 53 48 83 EC 20 48 8B 01 89 54 24 38 48 8D 54 24 38 48 8B 58 30";

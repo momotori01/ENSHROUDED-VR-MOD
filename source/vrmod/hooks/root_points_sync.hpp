@@ -23,14 +23,14 @@
 // it known (the points are once per character).
 #include <set>
 namespace rootPointsSync {
-constexpr uintptr_t queueRva=0x124a680,queueCaller=0x4239e4,applyRva=0x124a4c0;
+constexpr uintptr_t queueRva=0x124a8d0,queueCaller=0x4239e4,applyRva=0x124a710;
 constexpr const char* queuePattern="48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 8B 42 08 48 8D 5A 0C";
 constexpr const char* applyPattern="40 53 55 56 57 41 57 48 83 EC 20 48 8B E9 4C 89 6C 24 60 48 8B 49 08 4C 8B FA 41 8B 10";
 // 0x124a4c0's player part: the operation's dword +0xc (byte: one player; word +0xe: the player or the mask); 0x124f380's entry.
 constexpr const char* applyPlayersPattern="8B 46 0C 8B C8 4C 8B 6C 24 60 C1 E9 10 84 C0 75 3E 66 85 C9";
-constexpr uintptr_t applyPlayersRva=0x124a613;
+constexpr uintptr_t applyPlayersRva=0x124a863;
 constexpr const char* entryPattern="48 8B BF 98 00 00 00 8D 4B FF 4C 8D 04 C9 49 C1 E0 04 49 03 F8 80 BF 8A";
-constexpr uintptr_t entryRva=0x124f3c6;
+constexpr uintptr_t entryRva=0x124f616;
 constexpr size_t playersAt=0x98,singleAt=0xd2,entryBytes=0x90,entryInUse=0x8a,dataAt=0x8,dataKnowledgeAt=0x10,skillTableAt=0x38;
 constexpr size_t mapBits=0x8,mapCapacity=0x10,mapKeys=0x28,mapValues=0x40,mapCount=0x54;
 constexpr unsigned maxPlayers=16,perTick=8,tableLimit=400;

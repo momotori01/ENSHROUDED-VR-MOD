@@ -14,7 +14,7 @@ struct PendingSubmit {const void* params=nullptr;unsigned sample=0;std::array<ui
 inline thread_local PendingSubmit pendingSubmit;
 using SubmitFn=bool(__fastcall*)(void*,const void*);inline SubmitFn submitOriginal=nullptr;inline bool submitEnabled=false;
 constexpr uintptr_t submitRva=0x2275c0,submitCaller=0x22b697;
-constexpr const char* submitPattern="40 55 56 41 54 41 56 48 8d ac 24 28 9a fe ff b8 d8 66 01 00 e8 47 2c 15";   // the call of the stack probe: its rel32 moves with every build
+constexpr const char* submitPattern="40 55 56 41 54 41 56 48 8d ac 24 28 9a fe ff b8 d8 66 01 00 e8 a7 2e 15";   // the call of the stack probe: its rel32 moves with every build
 inline std::atomic<unsigned> dispatchSamples{0},submitSamples{0};
 inline thread_local Parent parent;
 constexpr uintptr_t rva=0x225850,callerRva=0x224eb2;

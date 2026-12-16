@@ -19,7 +19,7 @@ inline bool predictEnabled=false,encodeEnabled=false;
 inline std::atomic<bool> accepting{false};
 inline std::atomic<unsigned> callbacks{0},samples{0},failures{0};
 struct CallbackScope{CallbackScope(){callbacks.fetch_add(1);}~CallbackScope(){callbacks.fetch_sub(1);}};
-constexpr uintptr_t predictRva=0x9679c0,encodeRva=0x3b0570;
+constexpr uintptr_t predictRva=0x967a90,encodeRva=0x3b0570;
 constexpr const char* predictPattern="89 54 24 10 53 56 57 41 56 41 57 48 81 EC 80 00 00 00";
 constexpr const char* encodePattern="48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 41 56 48 83 EC 20 0F 10 42";
 inline void failure(const char* reason){if(failures.fetch_add(1)==0)logFile->event("input_pipeline_failure","\"reason\":"+jsonString(reason));}

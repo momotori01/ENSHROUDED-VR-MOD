@@ -25,7 +25,7 @@ inline std::atomic<unsigned> copyCalls{0},copySamples{0};
 inline unsigned movementInterval=16,senderInterval=8;
 struct CallbackScope{CallbackScope(){callbacks.fetch_add(1);}~CallbackScope(){callbacks.fetch_sub(1);}};
 constexpr uintptr_t rva=0x449f0;
-constexpr uintptr_t copyRva=0xb22870,copyCaller=0x3ad5d0;
+constexpr uintptr_t copyRva=0xb22940,copyCaller=0x3ad5d0;
 constexpr const char* copyPattern="8B 02 89 01 8B 42 04 89 41 04 8B 42 08 89 41 08";
 constexpr const char* pattern="48 8B C4 48 83 EC 68 F3 0F 10 61 0C F3 0F 10 05";
 __declspec(noinline) void __fastcall convert(const void* quaternion,void* matrix){

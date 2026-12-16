@@ -58,7 +58,7 @@ inline void release(State& s){
     if(!s.graph)return;
     for(int eye=1;eye>=0;--eye)if(address(s.handles[eye])){
         const auto id=index(s.handles[eye]);object(s.graph,s.handles[eye]);
-        reinterpret_cast<Free>(baseAddress+0x1056140)(reinterpret_cast<void*>(s.graph),s.handles[eye].data());
+        reinterpret_cast<Free>(baseAddress+0x1056210)(reinterpret_cast<void*>(s.graph),s.handles[eye].data());
         if(address(s.handles[eye]))throw std::runtime_error("native culling buffer handle not cleared");
         logFile->event("culling_history_released","\"eye\":"+std::to_string(eye)+",\"index\":"+std::to_string(id)+
             ",\"substitutions\":"+std::to_string(s.substitutions[eye])+",\"reset_commands\":"+std::to_string(s.resets[eye]));
@@ -73,9 +73,9 @@ inline void release(State& s){
 }
 inline void create(State& s,uintptr_t scene){
     for(const auto& entry:std::array<std::pair<uintptr_t,const char*>,4>{{
-        {0x1051410,"48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 40 49 8B E8 48 8D"},
-        {0x1056140,"48 89 74 24 18 48 89 7C 24 20 41 57 48 83 EC 20 48 8B 3A 4C"},
-        {0x1055030,"48 8B 02 44 0F B7 42 08 0F 10 02 4D 03 C0"},
+        {0x10514e0,"48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 40 49 8B E8 48 8D"},
+        {0x1056210,"48 89 74 24 18 48 89 7C 24 20 41 57 48 83 EC 20 48 8B 3A 4C"},
+        {0x1055100,"48 8B 02 44 0F B7 42 08 0F 10 02 4D 03 C0"},
         {0x7f410,"48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 40 48 8B F2"}}}){
         const auto p=parsePattern(entry.second);
         if(scan(reinterpret_cast<const uint8_t*>(baseAddress+entry.first),p.size(),p)!=std::vector<size_t>{0})
@@ -107,7 +107,7 @@ inline void create(State& s,uintptr_t scene){
     // f8dbd0 creates an UNBOUND buffer for a later allocation-group binding.
     std::array<uint8_t,32> descriptor{};std::memcpy(descriptor.data(),&bytes,8);std::memcpy(descriptor.data()+8,&flags,4);
     for(unsigned eye=0;eye<2;eye++){
-        reinterpret_cast<CreateBuffer>(baseAddress+0x1051410)(s.handles[eye].data(),reinterpret_cast<void*>(s.graph),descriptor.data());
+        reinterpret_cast<CreateBuffer>(baseAddress+0x10514e0)(s.handles[eye].data(),reinterpret_cast<void*>(s.graph),descriptor.data());
         const auto owned=object(s.graph,s.handles[eye]);
         if(!owned||owned==object(s.graph,s.source)||(eye&&owned==object(s.graph,s.handles[0])))throw std::runtime_error("private culling buffers alias");
         const auto allocation=read<uint32_t>(owned+0x14);
@@ -147,7 +147,7 @@ void* __fastcall get(void* output,void* manager){
            read<uint64_t>(reinterpret_cast<uintptr_t>(output)+0x90)!=0||read<uint64_t>(reinterpret_cast<uintptr_t>(output)+0x98)!=uint64_t(s.slots)*4)
             throw std::runtime_error("native culling output is not expected visibility history");
         std::array<uint8_t,32> replacement{};
-        reinterpret_cast<Get>(baseAddress+0x1055030)(replacement.data(),s.handles[currentEye].data());
+        reinterpret_cast<Get>(baseAddress+0x1055100)(replacement.data(),s.handles[currentEye].data());
         if(!s.initialized[currentEye]){fill(s,unsigned(currentEye),prepareGraph,0,s.slots);s.initialized[currentEye]=true;}
         if(zeroAt()&&liveFrame.frame>=zeroAt()&&!zeroed[currentEye]){zeroed[currentEye]=true;fill(s,unsigned(currentEye),prepareGraph,0,s.slots,0u);
             logFile->event("culling_history_zeroed","\"eye\":"+std::to_string(currentEye)+",\"frame\":"+std::to_string(liveFrame.frame)+",\"diagnostic\":true");}
